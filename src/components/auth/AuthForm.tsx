@@ -1,9 +1,10 @@
-﻿'use client';
+'use client';
 
 import React, { useState } from 'react';
 import { Eye, EyeOff, Mail, Lock, User, Loader2, AlertCircle, ArrowRight } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { GoogleIcon } from './GoogleIcon';
+import { GooglePopupButton } from './GooglePopupButton';
 
 interface AuthFormProps {
   initialMode?: 'login' | 'register';
@@ -146,20 +147,28 @@ export const AuthForm: React.FC<AuthFormProps> = ({
         </button>
       </div>
 
-      {/* Google OAuth Button */}
-      <button
-        type="button"
-        onClick={handleGoogleLogin}
-        disabled={isGoogleLoading || isSubmitting}
-        className="w-full h-11 px-4 bg-white border border-gray-300 hover:border-[#183B2B] hover:bg-[#F3F7EC] text-xs font-bold text-gray-700 rounded-xl transition-all flex items-center justify-center gap-3 shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
-      >
-        {isGoogleLoading ? (
-          <Loader2 className="w-4 h-4 animate-spin text-[#183B2B]" />
-        ) : (
-          <GoogleIcon className="w-4 h-4" />
-        )}
-        <span>{isGoogleLoading ? 'Redirecting to Google...' : 'Continue with Google'}</span>
-      </button>
+      {/* Google Sign-In (Domain-only popup via Google Identity Services — no redirect URI needed) */}
+      {process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? (
+        <GooglePopupButton
+          text={mode === 'register' ? 'signup_with' : 'continue_with'}
+          onSuccess={() => onSuccess?.()}
+          onError={(msg) => setError(msg)}
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={handleGoogleLogin}
+          disabled={isGoogleLoading || isSubmitting}
+          className="w-full h-11 px-4 bg-white border border-gray-300 hover:border-[#183B2B] hover:bg-[#F3F7EC] text-xs font-bold text-gray-700 rounded-xl transition-all flex items-center justify-center gap-3 shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          {isGoogleLoading ? (
+            <Loader2 className="w-4 h-4 animate-spin text-[#183B2B]" />
+          ) : (
+            <GoogleIcon className="w-4 h-4" />
+          )}
+          <span>{isGoogleLoading ? 'Redirecting to Google...' : 'Continue with Google'}</span>
+        </button>
+      )}
 
       {/* Divider */}
       <div className={`flex items-center gap-3 ${compact ? 'my-4' : 'my-5'}`}>

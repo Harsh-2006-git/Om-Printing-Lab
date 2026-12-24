@@ -39,6 +39,63 @@ export const authOptions: NextAuthOptions = {
         ]
       : []),
     CredentialsProvider({
+      id: 'google-token',
+      name: 'Google Token',
+      credentials: {
+        credential: { label: 'Google ID Token', type: 'text' },
+      },
+      async authorize(rawCredentials) {
+        const idToken = rawCredentials?.credential?.trim();
+        if (!idToken) {
+          throw new Error('Missing Google sign-in token.');
+        }
+
+        const res = await fetch(
+          `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`,
+          { cache: 'no-store' }
+        );
+        if (!res.ok) {
+          throw new Error('Google sign-in token could not be verified.');
+        }
+
+        const payload = (await res.json()) as {
+          aud?: string;
+          sub?: string;
+          email?: string;
+          email_verified?: string | boolean;
+          name?: string;
+          picture?: string;
+        };
+
+        const expectedAud = process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+        if (!expectedAud || payload.aud !== expectedAud) {
+          throw new Error('Google sign-in client ID mismatch.');
+        }
+        if (!payload.email || !payload.sub) {
+          throw new Error('Google account email is missing.');
+        }
+        if (payload.email_verified !== 'true' && payload.email_verified !== true) {
+          throw new Error('Please verify your Google account email first.');
+        }
+
+        const stored = await upsertGoogleUser({
+          googleId: payload.sub,
+          email: payload.email,
+          name: payload.name,
+          image: payload.picture,
+        });
+
+        return {
+          id: stored.id,
+          name: stored.name,
+          email: stored.email,
+          image: stored.image ?? null,
+          role: stored.role,
+          provider: 'google',
+        };
+      },
+    }),
+    CredentialsProvider({
       id: 'credentials',
       name: 'Email & Password',
       credentials: {
@@ -98,9 +155,20 @@ export const authOptions: NextAuthOptions = {
         token.picture = user.image;
         token.role = user.role || 'user';
         token.provider =
-          account?.provider === 'google' ? 'google' : user.provider || 'credentials';
+          account?.provider === 'google' || account?.provider === 'google-token'
+            ? 'google'
+            : user.provider || 'credentials';
       }
       return token;
+    },
+    async redirect({ url, baseUrl }) {
+      if (url.startsWith('/')) return `${baseUrl}${url}`;
+      try {
+        if (new URL(url).origin === baseUrl) return url;
+      } catch {
+        // fallback below
+      }
+      return baseUrl;
     },
     async session({ session, token }) {
       if (session.user) {
