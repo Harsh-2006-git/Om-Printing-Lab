@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { Phone, X, ArrowRight } from 'lucide-react';
 import {
   InstagramLogo,
@@ -29,6 +30,7 @@ const PLAYBOOK_URL =
   'https://www.playbook.com/s/om-photography-studio/qaRvyLkianwVsDc7af7s9beB?fbclid=PAZnRzaAODvBZleHRuA2FlbQIxMQBzcnRjBmFwcF9pZA8xMjQwMjQ1NzQyODc0MTQAAadt_floTsP79qOiPtl_cqlNNvQjJ9FB1z4e0hreXr38Ha4nie0xD-bFL2QsrA_aem_536eCA57LsptfeKiZ_AtvQ';
 
 export const FloatingContactButton: React.FC = () => {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -42,6 +44,9 @@ export const FloatingContactButton: React.FC = () => {
     }
     return () => window.removeEventListener('keydown', handleKey);
   }, [open]);
+
+  // Show only on the landing page
+  if (pathname !== '/') return null;
 
   return (
     <>

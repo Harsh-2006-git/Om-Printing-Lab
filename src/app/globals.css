@@ -112,3 +112,15 @@ body {
 .animate-marquee:hover {
   animation-play-state: paused;
 }
+
+/* Smooth infinite auto-scroll for mobile categories strip */
+.animate-cat-marquee {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 24s linear infinite;
+}
+
+.animate-cat-marquee:hover,
+.animate-cat-marquee:active {
+  animation-play-state: paused;
+}

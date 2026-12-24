@@ -24,8 +24,8 @@ export default function HomePage() {
         {/* Top Scroll Reading Progress Bar */}
         <ScrollProgressBar />
 
-        {/* Above-the-fold desktop stage: loads immediately with zero scroll delay */}
-        <div className="w-full lg:h-[calc(100vh-72px)] lg:min-h-[560px] flex flex-col justify-between">
+        {/* Above-the-fold stage: fits Hero + Categories inside 1 screen on both mobile and desktop */}
+        <div className="w-full min-h-[calc(100svh-72px)] lg:h-[calc(100vh-72px)] lg:min-h-[560px] flex flex-col">
           <div className="flex-1 min-h-0 flex flex-col">
             <HeroSection />
           </div>
