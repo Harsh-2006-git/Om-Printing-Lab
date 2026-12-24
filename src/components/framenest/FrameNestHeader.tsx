@@ -219,20 +219,6 @@ export const FrameNestHeader: React.FC = () => {
             </div>
 
             <Link
-              href="/#photo-albums"
-              className={`${navLinkBase} text-[#20231F] hover:text-[#183B2B]`}
-            >
-              Photo Albums
-            </Link>
-
-            <Link
-              href="/#our-studio"
-              className={`${navLinkBase} text-[#20231F] hover:text-[#183B2B]`}
-            >
-              Our Studio
-            </Link>
-
-            <Link
               href="/custom-frames"
               className={`${navLinkBase} ${
                 pathname.startsWith('/custom-frames')
@@ -511,8 +497,6 @@ export const FrameNestHeader: React.FC = () => {
               {[
                 { label: 'Home', href: '/' },
                 { label: 'Shop', href: '/collections' },
-                { label: 'Photo Albums', href: '/#photo-albums' },
-                { label: 'Our Studio', href: '/#our-studio' },
                 { label: 'Customize', href: '/custom-frames' },
                 { label: 'About', href: '/about' },
                 { label: 'Contact', href: '/contact' },

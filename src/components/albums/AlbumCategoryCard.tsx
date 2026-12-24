@@ -22,34 +22,34 @@ export const AlbumCategoryCard: React.FC<AlbumCategoryCardProps> = ({ item }) =>
 
   const cardInner = (
     <>
-      {/* Crisp Compact Upper Image matching native 2.2:1 album crop ratio */}
-      <div className="relative aspect-[2.2/1] w-full bg-[#ECE6DA] overflow-hidden">
+      {/* Full-Width Pure-White Studio Album View */}
+      <div className="relative h-[150px] sm:h-[180px] lg:h-[205px] w-full bg-white p-2 sm:p-3 flex items-center justify-center overflow-hidden">
         <img
           src={item.image}
           alt={item.title}
           loading="lazy"
-          className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+          className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
         />
       </div>
 
-      {/* Compact Lower Details */}
-      <div className="px-3 py-2.5 flex items-center justify-between gap-2 flex-1">
+      {/* Balanced Lower Details */}
+      <div className="px-3.5 py-3 flex items-center justify-between gap-2.5 flex-1">
         <div className="flex items-start gap-2 min-w-0">
           <div className="mt-0.5 text-[#183B2B] shrink-0">
             <Icon className="w-4 h-4 stroke-[1.8]" />
           </div>
           <div className="min-w-0">
-            <h4 className="text-[12.5px] font-bold text-[#20231F] leading-tight group-hover:text-[#183B2B] transition-colors line-clamp-1">
+            <h4 className="text-[12.5px] sm:text-[13px] font-bold text-[#20231F] leading-snug group-hover:text-[#183B2B] transition-colors line-clamp-1">
               {item.title}
             </h4>
-            <p className="text-[10.5px] text-[#6C675E] leading-snug mt-0.5 line-clamp-1">
+            <p className="text-[11px] text-[#6C675E] leading-snug mt-0.5 line-clamp-1">
               {item.description}
             </p>
           </div>
         </div>
 
-        <span className="w-6 h-6 rounded-full border border-[#D8D1C4] bg-white group-hover:bg-[#183B2B] group-hover:border-[#183B2B] group-hover:text-white text-[#20231F] flex items-center justify-center shrink-0 transition-all">
-          <ArrowRight className="w-3 h-3" />
+        <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border border-[#D8D1C4] bg-white group-hover:bg-[#183B2B] group-hover:border-[#183B2B] group-hover:text-white text-[#20231F] flex items-center justify-center shrink-0 transition-all">
+          <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
         </span>
       </div>
     </>
