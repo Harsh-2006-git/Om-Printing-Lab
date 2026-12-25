@@ -54,6 +54,7 @@ import { ActivityFeed } from '@/components/admin/ActivityFeed';
 import { AdminPaginationBar } from '@/components/admin/AdminPaginationBar';
 import { AdminOrderDetailModal } from '@/components/admin/AdminOrderDetailModal';
 import { AdminInvoiceModal } from '@/components/admin/AdminInvoiceModal';
+import { AdminAnalyticsView } from '@/components/admin/AdminAnalyticsView';
 import { UserAvatar } from '@/components/UserAvatar';
 import {
   DashboardAnalytics,
@@ -169,6 +170,7 @@ export default function AdminDashboardPage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const loadedSectionsRef = useRef<Set<string>>(new Set());
+  const triedExtendedRef = useRef(false);
 
   // Header & Analytics state
   const [globalSearch, setGlobalSearch] = useState('');
@@ -373,7 +375,13 @@ export default function AdminDashboardPage() {
   const loadSectionData = useCallback(
     (section: AdminSectionId, force = false) => {
       if (section === 'dashboard' || section === 'analytics') {
-        if (force || !loadedSectionsRef.current.has('overview')) void loadOverview(dateRange);
+        if (
+          force ||
+          !loadedSectionsRef.current.has('overview') ||
+          (section === 'analytics' && !analytics.extended)
+        ) {
+          void loadOverview(dateRange);
+        }
       } else if (section === 'orders') {
         if (force || !loadedSectionsRef.current.has('orders')) void loadOrdersPage(ordersPage, orderStatusFilter, globalSearch);
       } else if (section === 'products' || section === 'categories') {
@@ -386,6 +394,7 @@ export default function AdminDashboardPage() {
       // rates & settings require 0 API calls!
     },
     [
+      analytics.extended,
       dateRange,
       ordersPage,
       orderStatusFilter,
@@ -423,6 +432,20 @@ export default function AdminDashboardPage() {
   const handleRefreshCurrent = useCallback(() => {
     loadSectionData(activeSection, true);
   }, [activeSection, loadSectionData]);
+
+  // Safety guard: ensure extended analytics are fetched once after Fast Refresh when on Analytics tab
+  useEffect(() => {
+    if (
+      authChecked &&
+      activeSection === 'analytics' &&
+      !analytics.extended &&
+      !isRefreshing &&
+      !triedExtendedRef.current
+    ) {
+      triedExtendedRef.current = true;
+      void loadOverview(dateRange);
+    }
+  }, [authChecked, activeSection, analytics.extended, isRefreshing, dateRange, loadOverview]);
 
   // Verify admin session on mount and load ONLY the active URL tab's single API endpoint
   useEffect(() => {
@@ -1723,40 +1746,17 @@ export default function AdminDashboardPage() {
 
           {/* ── SECTION: ANALYTICS ───────────────────────────────────── */}
           {activeSection === 'analytics' && (
-            <div className="space-y-5">
-              <div>
-                <h1 className="font-heading text-xl sm:text-2xl font-extrabold text-[#1E241E]">
-                  Store Analytics
-                </h1>
-                <p className="text-xs text-[#6E6A63]">
-                  Revenue performance, customer retention, and product mix from live orders.
-                </p>
-              </div>
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <div className="lg:col-span-8">
-                  <SalesChart
-                    range={dateRange}
-                    onRangeChange={setDateRange}
-                    series={analytics.salesSeries}
-                  />
-                </div>
-                <div className="lg:col-span-4">
-                  <TopProducts
-                    products={analytics.topProducts}
-                    onViewAll={() => handleSelectSection('products')}
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <UserInsights
-                  returningPct={analytics.userInsights.returningPct}
-                  newPct={analytics.userInsights.newPct}
-                  returningCount={analytics.userInsights.returningCount}
-                  newCount={analytics.userInsights.newCount}
-                />
-                <RevenueBreakdown items={analytics.revenueBreakdown} />
-              </div>
-            </div>
+            <AdminAnalyticsView
+              analytics={analytics}
+              dateRange={dateRange}
+              onRangeChange={(next) => {
+                setDateRange(next);
+                void loadOverview(next);
+              }}
+              onNavigate={(sec) => handleSelectSection(sec)}
+              onRefresh={() => void loadOverview(dateRange)}
+              isRefreshing={isRefreshing}
+            />
           )}
 
           {/* ── SECTION: MARKETING / COUPONS ─────────────────────────── */}
