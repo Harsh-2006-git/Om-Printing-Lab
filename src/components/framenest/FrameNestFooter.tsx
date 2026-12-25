@@ -97,8 +97,8 @@ export const FrameNestFooter: React.FC = () => {
             </div>
           </div>
 
-          {/* Column 2: Quick Links */}
-          <div className="lg:col-span-2">
+          {/* Column 2: Quick Links (desktop/tablet only, hidden on mobile) */}
+          <div className="hidden md:block lg:col-span-2">
             <h4 className="text-[11px] font-bold uppercase tracking-wider text-white mb-1.5">
               Quick Links
             </h4>
@@ -124,8 +124,8 @@ export const FrameNestFooter: React.FC = () => {
             </ul>
           </div>
 
-          {/* Column 3: Customer Support */}
-          <div className="lg:col-span-2">
+          {/* Column 3: Customer Support (desktop/tablet only, hidden on mobile) */}
+          <div className="hidden md:block lg:col-span-2">
             <h4 className="text-[11px] font-bold uppercase tracking-wider text-white mb-1.5">
               Support
             </h4>

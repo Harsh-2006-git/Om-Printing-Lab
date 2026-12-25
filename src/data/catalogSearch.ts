@@ -44,6 +44,26 @@ export const SEARCH_MATERIALS = ['Wood', 'Metal', 'Acrylic', 'Plastic'] as const
 
 export const SEARCH_CATALOG_PRODUCTS: SearchCatalogProduct[] = [
   {
+    id: 'payment-test-1inr',
+    name: 'Payment Test Sample (₹1)',
+    category: 'Personalized Frames',
+    categorySlug: 'personalized',
+    price: 1,
+    originalPrice: 1,
+    badge: 'Sale',
+    rating: 5,
+    reviewsCount: 1,
+    reviewsLabel: '1',
+    image: '/images/frames/walnut-front.jpg',
+    colors: ['Natural Wood'],
+    sizes: ['4×6'],
+    material: 'Wood',
+    inStock: true,
+    popularity: 100,
+    description: 'Temporary ₹1 test product with waived handling & shipping to verify live Razorpay payment flow.',
+    summary: 'Test Sample / No Shipping & Handling',
+  },
+  {
     id: 'premium-wooden-frame',
     name: 'Premium Wooden Frame',
     category: 'Wooden Frames',

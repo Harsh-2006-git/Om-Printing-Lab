@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -19,67 +19,242 @@ import {
   Check,
   Sparkles,
   ArrowRight,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
 import {
   CUSTOM_FRAME_COLORS,
   CUSTOM_SIZES,
   FRAME_DESIGNS,
+  ShowcaseProduct,
   getShowcaseProduct,
 } from '@/data/frameCustomizer';
 import { ProductTabsAndBanner } from '@/components/product/ProductTabsAndBanner';
 import { SimilarProductsSection } from '@/components/product/SimilarProductsSection';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
+import { LiveProduct, toCategorySlug } from '@/lib/productsClient';
 
 interface ProductPageProps {
   params: { id: string };
 }
 
+function buildShowcaseFromLive(dbProduct: LiveProduct): ShowcaseProduct {
+  const images =
+    Array.isArray(dbProduct.images) && dbProduct.images.length > 0
+      ? dbProduct.images
+      : dbProduct.image
+      ? [dbProduct.image]
+      : [];
+
+  const gallery =
+    images.length > 0
+      ? images.map((src, i) => ({
+          src,
+          alt: `${dbProduct.name} view ${i + 1}`,
+          label: i === 0 ? 'Main View' : `View ${i + 1}`,
+        }))
+      : [
+          {
+            src: '/images/framenest/prod-wooden.jpg',
+            alt: dbProduct.name,
+            label: 'Main View',
+          },
+        ];
+
+  const basePrice = Number(dbProduct.price) || 499;
+  const originalPrice = Number(dbProduct.originalPrice) || Math.round(basePrice * 1.4);
+  const discountPercent =
+    originalPrice > basePrice
+      ? Math.round(((originalPrice - basePrice) / originalPrice) * 100)
+      : 0;
+
+  const featuresList =
+    Array.isArray(dbProduct.features) && dbProduct.features.length > 0
+      ? dbProduct.features
+      : [];
+
+  return {
+    id: dbProduct.id,
+    name: dbProduct.name,
+    categoryLabel: dbProduct.category,
+    categorySlug: dbProduct.categorySlug || toCategorySlug(dbProduct.category),
+    badge: dbProduct.badge || undefined,
+    rating: Number(dbProduct.rating) || 4.8,
+    reviewsCount: Number(dbProduct.reviewsCount) || 120,
+    basePrice,
+    originalPrice,
+    discountPercent,
+    description: dbProduct.description || 'Handcrafted frame from Om Photography & Printing Lab.',
+    longDescription:
+      featuresList.length > 0
+        ? `${dbProduct.description || ''}\n\n${featuresList.map((f) => `• ${f}`).join('\n')}`.trim()
+        : dbProduct.description || 'Handcrafted frame from Om Photography & Printing Lab.',
+    gallery,
+    defaultDesignId: 'classic-wooden',
+    defaultColorId: 'natural-wood',
+    defaultSamplePhoto: gallery[0].src,
+    orientation: dbProduct.orientation || 'Portrait & Landscape',
+    thickness: dbProduct.frameThickness || '22 mm',
+    glassType: dbProduct.glassType || 'Anti-glare UV Acrylic',
+    mountingType: dbProduct.mountingType || 'Wall & Tabletop',
+    material: dbProduct.material || 'Solid Wood',
+  };
+}
+
 export default function ProductDetailPage({ params }: ProductPageProps) {
   const router = useRouter();
-  const product = getShowcaseProduct(params.id);
-  const { addItem } = useCart();
+  const { addItem, getProductQuantity } = useCart();
   const { wishlist, toggleWishlist } = useAuth();
 
-  const [selectedColorId, setSelectedColorId] = useState(product.defaultColorId);
-  const [selectedSizeId, setSelectedSizeId] = useState(
-    params.id === 'minimal-black-frame' ? '8x10' : '12x18'
-  );
+  const [liveProduct, setLiveProduct] = useState<LiveProduct | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+
+  const [selectedColorName, setSelectedColorName] = useState<string>('');
+  const [selectedSizeLabel, setSelectedSizeLabel] = useState<string>('');
   const [activeThumbIdx, setActiveThumbIdx] = useState(0);
   const [isZoomed, setIsZoomed] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [addedToast, setAddedToast] = useState(false);
 
-  const selectedDesign =
-    FRAME_DESIGNS.find((d) => d.id === product.defaultDesignId) || FRAME_DESIGNS[0];
-  const selectedColor =
-    CUSTOM_FRAME_COLORS.find((c) => c.id === selectedColorId) || CUSTOM_FRAME_COLORS[0];
-  const selectedSize = CUSTOM_SIZES.find((s) => s.id === selectedSizeId) || CUSTOM_SIZES[3];
+  useEffect(() => {
+    let active = true;
+    setIsLoading(true);
+    setNotFound(false);
+    setActiveThumbIdx(0);
+    setIsZoomed(false);
 
-  const unitPrice = selectedSize.price + selectedDesign.priceAddon;
-  const unitOriginalPrice = selectedSize.originalPrice + selectedDesign.priceAddon;
-  const discountPct = Math.round(((unitOriginalPrice - unitPrice) / unitOriginalPrice) * 100);
+    fetch(`/api/products/${encodeURIComponent(params.id)}`, { cache: 'no-store' })
+      .then(async (res) => {
+        if (!active) return;
+        if (res.ok) {
+          const data = await res.json();
+          if (data.product) {
+            setLiveProduct(data.product);
+            const firstColor =
+              Array.isArray(data.product.colors) && data.product.colors[0]
+                ? data.product.colors[0]
+                : 'Natural Wood';
+            const firstSize =
+              Array.isArray(data.product.sizes) && data.product.sizes[0]
+                ? data.product.sizes[0]
+                : data.product.size || '12 × 18 in';
+            setSelectedColorName(firstColor);
+            setSelectedSizeLabel(firstSize);
+            return;
+          }
+        }
+        setLiveProduct(null);
+        setNotFound(true);
+      })
+      .catch(() => {
+        if (active) setNotFound(true);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
 
+    return () => {
+      active = false;
+    };
+  }, [params.id]);
+
+  const product = useMemo(() => {
+    if (liveProduct) return buildShowcaseFromLive(liveProduct);
+    return getShowcaseProduct(params.id);
+  }, [liveProduct, params.id]);
+
+  const inCartQty = getProductQuantity(product.id);
   const isWished = wishlist.includes(product.id);
   const activeGalleryImg = product.gallery[activeThumbIdx] || product.gallery[0];
+
+  const availableSizes = useMemo(() => {
+    if (liveProduct && Array.isArray(liveProduct.sizes) && liveProduct.sizes.length > 0) {
+      return liveProduct.sizes;
+    }
+    return [liveProduct?.size || '12 × 18 in'];
+  }, [liveProduct]);
+
+  const availableColors = useMemo(() => {
+    if (liveProduct && Array.isArray(liveProduct.colors) && liveProduct.colors.length > 0) {
+      return liveProduct.colors;
+    }
+    return ['Natural Wood', 'Black'];
+  }, [liveProduct]);
+
+  const colorObj = useMemo(() => {
+    const match = CUSTOM_FRAME_COLORS.find(
+      (c) => c.name.toLowerCase() === (selectedColorName || '').toLowerCase()
+    );
+    return match || CUSTOM_FRAME_COLORS[0];
+  }, [selectedColorName]);
+
+  const selectedDesign =
+    FRAME_DESIGNS.find((d) => d.id === product.defaultDesignId) || FRAME_DESIGNS[0];
+
+  const isTestProduct = product.id === 'payment-test-1inr';
+  const unitPrice = isTestProduct ? 1 : product.basePrice;
+  const unitOriginalPrice = isTestProduct ? 1 : product.originalPrice;
+  const discountPct =
+    unitOriginalPrice > unitPrice
+      ? Math.round(((unitOriginalPrice - unitPrice) / unitOriginalPrice) * 100)
+      : 0;
+
+  if (isLoading) {
+    return (
+      <div className="bg-[#FAF7F2] min-h-[70vh] flex items-center justify-center">
+        <div className="flex flex-col items-center gap-2 text-[#183B2B]">
+          <Loader2 className="w-7 h-7 animate-spin" />
+          <span className="text-xs font-semibold">Loading product details...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (notFound || !liveProduct) {
+    return (
+      <div className="bg-[#FAF7F2] min-h-[70vh] flex items-center justify-center px-4">
+        <div className="max-w-md w-full bg-white rounded-3xl border border-[#E6E1D8] p-8 text-center shadow-soft space-y-3">
+          <AlertCircle className="w-10 h-10 text-amber-500 mx-auto" />
+          <h1 className="font-heading text-xl font-bold text-[#20231F]">Product Not Found</h1>
+          <p className="text-xs text-[#6E6A63]">
+            This product may have been removed or moved from the catalog.
+          </p>
+          <Link
+            href="/collections"
+            className="inline-flex items-center gap-2 bg-[#183B2B] text-white px-5 py-2.5 rounded-xl text-xs font-bold"
+          >
+            Browse All Frames <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   const handleBuildCartItem = () => ({
     productId: product.id,
     isCustom: false,
     name: product.name,
-    summary: `${selectedSize.label} / ${selectedDesign.name} / ${selectedColor.name}`,
+    summary: isTestProduct
+      ? 'Test Sample / No Shipping & Handling'
+      : `${selectedSizeLabel || liveProduct.size} / ${selectedColorName || availableColors[0]}${
+          liveProduct.material ? ` / ${liveProduct.material}` : ''
+        }`,
     price: unitPrice,
     quantity,
     image: activeGalleryImg.src,
   });
 
   const handleAddToCart = () => {
+    if (!liveProduct.inStock) return;
     addItem(handleBuildCartItem());
     setAddedToast(true);
-    setTimeout(() => setAddedToast(false), 2200);
+    setTimeout(() => setAddedToast(false), 2000);
   };
 
   const handleBuyNow = () => {
+    if (!liveProduct.inStock) return;
     addItem(handleBuildCartItem());
     router.push('/checkout');
   };
@@ -117,87 +292,96 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
         {/* Main 3-Column White Product Card */}
         <div className="bg-white rounded-2xl border border-[#E6E1D8] shadow-soft p-4 sm:p-6 lg:p-7">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-start">
-            {/* LEFT COLUMN: Studio Product Image Gallery */}
+            {/* LEFT COLUMN: Multi-Image Cloudinary Gallery */}
             <div className="lg:col-span-5 flex flex-col-reverse sm:flex-row gap-3">
-              {/* Vertical Thumbnails */}
-              <div className="flex sm:flex-col gap-2 overflow-x-auto sm:overflow-y-auto sm:max-h-[440px] no-scrollbar shrink-0">
-                {product.gallery.map((img, idx) => {
-                  const isActive = activeThumbIdx === idx;
-                  const isCutout = img.src.startsWith('/images/frames/');
-                  return (
-                    <button
-                      key={img.src + idx}
-                      type="button"
-                      onClick={() => {
-                        setActiveThumbIdx(idx);
-                        setIsZoomed(false);
-                      }}
-                      title={img.label}
-                      className={`relative w-16 h-16 sm:w-[68px] sm:h-[68px] rounded-xl overflow-hidden shrink-0 transition-all border-2 ${
-                        isCutout ? 'bg-white p-1' : 'bg-[#F5F2EC]'
-                      } ${
-                        isActive
-                          ? 'border-[#183B2B] shadow-sm'
-                          : 'border-[#E6E1D8] hover:border-[#315B3C]/60'
-                      }`}
-                      aria-label={img.label}
-                    >
-                      <img
-                        src={img.src}
-                        alt={img.alt}
-                        className={`w-full h-full ${isCutout ? 'object-contain' : 'object-cover'}`}
-                      />
-                    </button>
-                  );
-                })}
-              </div>
+              {product.gallery.length > 1 && (
+                <div className="flex sm:flex-col gap-2 overflow-x-auto sm:overflow-y-auto sm:max-h-[440px] no-scrollbar shrink-0">
+                  {product.gallery.map((img, idx) => {
+                    const isActive = activeThumbIdx === idx;
+                    return (
+                      <button
+                        key={img.src + idx}
+                        type="button"
+                        onClick={() => {
+                          setActiveThumbIdx(idx);
+                          setIsZoomed(false);
+                        }}
+                        title={img.label}
+                        className={`relative w-16 h-16 sm:w-[68px] sm:h-[68px] rounded-xl overflow-hidden shrink-0 transition-all border-2 bg-[#F5F2EC] ${
+                          isActive
+                            ? 'border-[#183B2B] shadow-sm'
+                            : 'border-[#E6E1D8] hover:border-[#315B3C]/60'
+                        }`}
+                        aria-label={img.label}
+                      >
+                        <img
+                          src={img.src}
+                          alt={img.alt}
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
               {/* Main Image */}
-              {(() => {
-                const activeIsCutout = activeGalleryImg.src.startsWith('/images/frames/');
-                return (
-                  <div
-                    className={`relative flex-1 w-full aspect-[4/4.4] sm:aspect-auto sm:h-[440px] rounded-2xl overflow-hidden border border-[#EFEAE2] group ${
-                      activeIsCutout ? 'bg-white' : 'bg-[#F5F2EC]'
-                    } ${isZoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'}`}
-                    onClick={() => setIsZoomed((z) => !z)}
-                  >
-                    <img
-                      src={activeGalleryImg.src}
-                      alt={activeGalleryImg.alt}
-                      className={`w-full h-full transition-transform duration-500 ${
-                        activeIsCutout ? 'object-contain p-4 sm:p-6' : 'object-cover'
-                      } ${isZoomed ? 'scale-150' : 'group-hover:scale-[1.03]'}`}
-                    />
-                    <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-white/95 border border-[#E6E1D8] text-[10.5px] font-semibold text-[#183B2B] shadow-sm">
-                      {activeGalleryImg.label}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setIsZoomed((z) => !z);
-                      }}
-                      aria-label={isZoomed ? 'Reset zoom' : 'Zoom image'}
-                      className="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/92 hover:bg-white text-[#183B2B] flex items-center justify-center shadow-soft transition-all"
-                    >
-                      <Search className="w-4 h-4" />
-                    </button>
-                  </div>
-                );
-              })()}
+              <div
+                className={`relative flex-1 w-full aspect-[4/4.4] sm:aspect-auto sm:h-[440px] rounded-2xl overflow-hidden border border-[#EFEAE2] bg-[#F5F2EC] group ${
+                  isZoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'
+                }`}
+                onClick={() => setIsZoomed((z) => !z)}
+              >
+                <img
+                  src={activeGalleryImg.src}
+                  alt={activeGalleryImg.alt}
+                  className={`w-full h-full object-cover transition-transform duration-500 ${
+                    isZoomed ? 'scale-150' : 'group-hover:scale-[1.03]'
+                  }`}
+                />
+                <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-white/95 border border-[#E6E1D8] text-[10.5px] font-semibold text-[#183B2B] shadow-sm">
+                  {activeThumbIdx + 1} / {product.gallery.length} · {activeGalleryImg.label}
+                </span>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsZoomed((z) => !z);
+                  }}
+                  aria-label={isZoomed ? 'Reset zoom' : 'Zoom image'}
+                  className="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/92 hover:bg-white text-[#183B2B] flex items-center justify-center shadow-soft transition-all"
+                >
+                  <Search className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
-            {/* CENTER COLUMN: Clean Product Details, Simple Variant Selectors & Actions */}
-            <div className="lg:col-span-5 space-y-5">
+            {/* CENTER COLUMN: Live Product Info, Sizes, Colors & Actions */}
+            <div className="lg:col-span-5 space-y-4">
               <div>
-                {product.badge && (
-                  <span className="inline-block px-3 py-1 rounded-full bg-[#183B2B] text-white text-[11px] font-semibold mb-2.5">
-                    {product.badge}
+                <div className="flex flex-wrap items-center gap-2 mb-2.5">
+                  {product.badge && (
+                    <span className="inline-block px-3 py-1 rounded-full bg-[#183B2B] text-white text-[11px] font-semibold">
+                      {product.badge}
+                    </span>
+                  )}
+                  <span
+                    className={`inline-block px-2.5 py-1 rounded-full text-[10.5px] font-bold border ${
+                      liveProduct.inStock
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-red-50 text-red-700 border-red-200'
+                    }`}
+                  >
+                    {liveProduct.inStock ? 'In Stock' : 'Out of Stock'}
                   </span>
-                )}
+                  {liveProduct.sku && (
+                    <span className="text-[10.5px] font-mono text-[#77736D]">
+                      SKU: {liveProduct.sku}
+                    </span>
+                  )}
+                </div>
 
-                <h1 className="font-heading text-2xl sm:text-[32px] font-bold text-[#20231F] leading-tight tracking-tight">
+                <h1 className="font-heading text-2xl sm:text-[30px] font-bold text-[#20231F] leading-tight tracking-tight">
                   {product.name}
                 </h1>
 
@@ -214,16 +398,20 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
                 </div>
 
                 {/* Price */}
-                <div className="flex items-center gap-2.5 mt-4">
+                <div className="flex items-center gap-2.5 mt-3.5">
                   <span className="text-3xl font-extrabold text-[#183B2B]">
                     ₹{unitPrice.toLocaleString('en-IN')}
                   </span>
-                  <span className="text-base text-[#8E8A82] line-through">
-                    ₹{unitOriginalPrice.toLocaleString('en-IN')}
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#EAF1DF] text-[#183B2B] text-xs font-bold">
-                    {discountPct}% OFF
-                  </span>
+                  {unitOriginalPrice > unitPrice && (
+                    <span className="text-base text-[#8E8A82] line-through">
+                      ₹{unitOriginalPrice.toLocaleString('en-IN')}
+                    </span>
+                  )}
+                  {discountPct > 0 && (
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#EAF1DF] text-[#183B2B] text-xs font-bold">
+                      {discountPct}% OFF
+                    </span>
+                  )}
                 </div>
 
                 <p className="text-sm text-[#55524C] leading-relaxed mt-3">
@@ -231,73 +419,91 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
                 </p>
               </div>
 
-              {/* Simple Size Selection */}
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-[#20231F] mb-2">
-                  Select Size:{' '}
-                  <span className="text-[#315B3C] font-semibold normal-case">
-                    {selectedSize.dimensions}
-                  </span>
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {CUSTOM_SIZES.map((sz) => {
-                    const active = selectedSizeId === sz.id;
-                    return (
-                      <button
-                        key={sz.id}
-                        type="button"
-                        onClick={() => setSelectedSizeId(sz.id)}
-                        className={`px-3.5 py-2 rounded-xl border text-xs font-bold transition-all ${
-                          active
-                            ? 'bg-[#183B2B] text-white border-[#183B2B] shadow-sm'
-                            : 'bg-[#FAF7F2] text-[#20231F] border-[#E6E1D8] hover:border-[#183B2B]'
-                        }`}
-                      >
-                        {sz.label} · ₹{sz.price}
-                      </button>
-                    );
-                  })}
+              {/* Sizes */}
+              {availableSizes.length > 0 && (
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#20231F] mb-2">
+                    Select Size:{' '}
+                    <span className="text-[#315B3C] font-semibold normal-case">
+                      {selectedSizeLabel || availableSizes[0]}
+                    </span>
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {availableSizes.map((sz) => {
+                      const active = (selectedSizeLabel || availableSizes[0]) === sz;
+                      return (
+                        <button
+                          key={sz}
+                          type="button"
+                          onClick={() => setSelectedSizeLabel(sz)}
+                          className={`px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-all ${
+                            active
+                              ? 'bg-[#183B2B] text-white border-[#183B2B] shadow-sm'
+                              : 'bg-[#FAF7F2] text-[#20231F] border-[#E6E1D8] hover:border-[#183B2B]'
+                          }`}
+                        >
+                          {sz}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
+              )}
 
-              {/* Simple Color Selection */}
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-[#20231F] mb-2">
-                  Frame Color:{' '}
-                  <span className="text-[#315B3C] font-semibold normal-case">
-                    {selectedColor.name}
-                  </span>
-                </p>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  {CUSTOM_FRAME_COLORS.map((col) => {
-                    const active = selectedColorId === col.id;
-                    const isLight = col.id === 'white';
-                    return (
-                      <button
-                        key={col.id}
-                        type="button"
-                        onClick={() => setSelectedColorId(col.id)}
-                        title={col.name}
-                        aria-label={col.name}
-                        className={`w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all ${
-                          active
-                            ? 'border-[#183B2B] ring-2 ring-[#183B2B]/20 scale-110'
-                            : isLight
-                            ? 'border-[#CFCBC2]'
-                            : 'border-transparent hover:scale-105'
-                        }`}
-                        style={{
-                          background: `linear-gradient(135deg, ${col.lightHex}, ${col.hex}, ${col.darkHex})`,
-                        }}
-                      >
-                        {active && (
-                          <Check className={`w-3.5 h-3.5 ${isLight ? 'text-[#183B2B]' : 'text-white'}`} />
-                        )}
-                      </button>
-                    );
-                  })}
+              {/* Colors */}
+              {availableColors.length > 0 && (
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#20231F] mb-2">
+                    Frame Color:{' '}
+                    <span className="text-[#315B3C] font-semibold normal-case">
+                      {selectedColorName || availableColors[0]}
+                    </span>
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {availableColors.map((colName) => {
+                      const matched = CUSTOM_FRAME_COLORS.find(
+                        (c) => c.name.toLowerCase() === colName.toLowerCase()
+                      );
+                      const active = (selectedColorName || availableColors[0]) === colName;
+                      const isLight = colName.toLowerCase() === 'white';
+                      return (
+                        <button
+                          key={colName}
+                          type="button"
+                          onClick={() => setSelectedColorName(colName)}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-semibold transition-all ${
+                            active
+                              ? 'border-[#183B2B] bg-[#EEF6F0] text-[#183B2B]'
+                              : 'border-[#E6E1D8] bg-white text-[#5A5752] hover:border-[#183B2B]'
+                          }`}
+                        >
+                          <span
+                            className={`w-4 h-4 rounded-full border ${
+                              isLight ? 'border-[#CFCBC2]' : 'border-black/15'
+                            }`}
+                            style={{
+                              backgroundColor: matched?.hex || '#C79B6B',
+                            }}
+                          />
+                          {colName}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
+              )}
+
+              {/* Key Highlights */}
+              {Array.isArray(liveProduct.features) && liveProduct.features.length > 0 && (
+                <ul className="space-y-1 pt-1 text-xs text-[#3F423C]">
+                  {liveProduct.features.slice(0, 4).map((feat) => (
+                    <li key={feat} className="flex items-start gap-2">
+                      <Check className="w-3.5 h-3.5 text-[#183B2B] shrink-0 mt-0.5" />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
 
               {/* Quantity + Add to Cart + Buy Now */}
               <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 pt-2">
@@ -325,26 +531,34 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
 
                 <button
                   type="button"
+                  disabled={!liveProduct.inStock}
                   onClick={handleAddToCart}
-                  className="flex-1 min-w-[130px] h-11 bg-[#183B2B] hover:bg-[#122D21] text-white text-xs sm:text-sm font-semibold rounded-xl flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+                  className="flex-1 min-w-[140px] h-11 bg-[#183B2B] hover:bg-[#122D21] disabled:opacity-45 text-white text-xs sm:text-sm font-semibold rounded-xl flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
                 >
                   {addedToast ? (
                     <>
                       <Check className="w-4 h-4" />
-                      <span>Added!</span>
+                      <span>Added ({inCartQty} in cart)</span>
                     </>
                   ) : (
                     <>
                       <ShoppingCart className="w-4 h-4" />
-                      <span>Add to Cart</span>
+                      <span>
+                        {!liveProduct.inStock
+                          ? 'Out of Stock'
+                          : inCartQty > 0
+                          ? `Add More (${inCartQty} in cart)`
+                          : 'Add to Cart'}
+                      </span>
                     </>
                   )}
                 </button>
 
                 <button
                   type="button"
+                  disabled={!liveProduct.inStock}
                   onClick={handleBuyNow}
-                  className="flex-1 min-w-[110px] h-11 bg-white hover:bg-[#FAF7F2] border border-[#183B2B] text-[#183B2B] text-xs sm:text-sm font-semibold rounded-xl transition-all active:scale-[0.98]"
+                  className="flex-1 min-w-[110px] h-11 bg-white hover:bg-[#FAF7F2] disabled:opacity-45 border border-[#183B2B] text-[#183B2B] text-xs sm:text-sm font-semibold rounded-xl transition-all active:scale-[0.98]"
                 >
                   Buy Now
                 </button>
@@ -369,10 +583,10 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
             <div className="lg:col-span-2 lg:border-l lg:border-[#EFEAE2] lg:pl-6 flex flex-col justify-between lg:min-h-[440px] gap-6">
               <div className="grid grid-cols-2 lg:grid-cols-1 gap-5">
                 {[
-                  { icon: Truck, title: 'Free Shipping', sub: 'On Orders Above ₹999' },
-                  { icon: ShieldCheck, title: 'Secure Payments', sub: '100% Secure & Reliable' },
+                  { icon: Truck, title: 'All-in ₹100 Delivery', sub: 'Packaging & GST included' },
+                  { icon: ShieldCheck, title: 'Secure Payments', sub: 'Razorpay Verified' },
                   { icon: Headphones, title: '24/7 Support', sub: "We're Here to Help" },
-                  { icon: PackageCheck, title: 'Easy Returns', sub: 'Hassle-Free Returns' },
+                  { icon: PackageCheck, title: 'Easy Returns', sub: 'Breakage-Free Guarantee' },
                 ].map((b) => {
                   const Icon = b.icon;
                   return (
@@ -407,11 +621,11 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
         <ProductTabsAndBanner
           product={product}
           selectedDesign={selectedDesign}
-          selectedColor={selectedColor}
+          selectedColor={colorObj}
           onStartCustomizing={handleGoCustomize}
         />
 
-        {/* Similar Products */}
+        {/* Similar Products (live from MongoDB) */}
         <SimilarProductsSection
           currentProductId={product.id}
           categorySlug={product.categorySlug}
@@ -423,7 +637,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
       <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#E6E1D8] px-4 py-3 flex items-center justify-between gap-3 shadow-[0_-4px_16px_rgba(24,59,43,0.08)]">
         <div>
           <span className="block text-[10px] text-[#77736D] font-medium">
-            {selectedSize.label} · {selectedColor.name}
+            {selectedSizeLabel || liveProduct.size} · {selectedColorName || availableColors[0]}
           </span>
           <span className="text-base font-extrabold text-[#183B2B]">
             ₹{(unitPrice * quantity).toLocaleString('en-IN')}
@@ -431,11 +645,12 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
         </div>
         <button
           type="button"
+          disabled={!liveProduct.inStock}
           onClick={handleAddToCart}
-          className="flex-1 max-w-[200px] h-10 bg-[#183B2B] text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5"
+          className="flex-1 max-w-[200px] h-10 bg-[#183B2B] disabled:opacity-45 text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5"
         >
           <ShoppingCart className="w-3.5 h-3.5" />
-          <span>{addedToast ? 'Added!' : 'Add to Cart'}</span>
+          <span>{addedToast ? 'Added!' : liveProduct.inStock ? 'Add to Cart' : 'Out of Stock'}</span>
         </button>
       </div>
     </div>

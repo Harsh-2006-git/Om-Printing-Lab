@@ -2,13 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { CartProvider } from '@/context/CartContext';
 import { AuthProvider } from '@/context/AuthContext';
-import { FrameNestHeader } from '@/components/framenest/FrameNestHeader';
-import { FrameNestFooter } from '@/components/framenest/FrameNestFooter';
-import { CartDrawer } from '@/components/CartDrawer';
-import { QuickViewModal } from '@/components/QuickViewModal';
-import { RoomPreviewModal } from '@/components/RoomPreviewModal';
-import { LoginModal } from '@/components/framejoy/LoginModal';
-import { FloatingContactButton } from '@/components/framenest/FloatingContactButton';
+import { AppShell } from '@/components/AppShell';
 
 export const metadata: Metadata = {
   title: 'Om Frames | Frame Your Moments — Custom Photo Frames & Wall Decor',
@@ -51,15 +45,7 @@ export default function RootLayout({
       >
         <AuthProvider>
           <CartProvider>
-            <FrameNestHeader />
-            <main className="flex-grow w-full">{children}</main>
-            <FrameNestFooter />
-
-            <CartDrawer />
-            <QuickViewModal />
-            <RoomPreviewModal />
-            <LoginModal />
-            <FloatingContactButton />
+            <AppShell>{children}</AppShell>
           </CartProvider>
         </AuthProvider>
       </body>

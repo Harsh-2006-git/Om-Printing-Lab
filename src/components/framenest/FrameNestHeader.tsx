@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
@@ -19,9 +20,9 @@ import {
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { CATEGORIES } from '@/data/categories';
-import { SHOWCASE_PRODUCTS } from '@/data/frameCustomizer';
-import { PRODUCTS } from '@/data/products';
+import { useLiveProducts } from '@/hooks/useLiveProducts';
 import { FrameNestLogo } from './FrameNestLogo';
+import { UserAvatar } from '@/components/UserAvatar';
 
 interface SearchEntry {
   id: string;
@@ -32,30 +33,25 @@ interface SearchEntry {
   keywords: string;
 }
 
-const SEARCH_INDEX: SearchEntry[] = [
-  ...Object.values(SHOWCASE_PRODUCTS).map((p) => ({
-    id: p.id,
-    name: p.name,
-    category: p.categoryLabel,
-    price: p.basePrice,
-    image: p.gallery[0]?.src || '/images/framenest/prod-wooden.jpg',
-    keywords: `${p.name} ${p.categoryLabel} ${p.categorySlug} ${p.description}`.toLowerCase(),
-  })),
-  ...PRODUCTS.filter((p) => !SHOWCASE_PRODUCTS[p.id]).map((p) => ({
-    id: p.id,
-    name: p.name,
-    category: p.categoryLabel,
-    price: Math.max(299, Math.round(p.startingPrice * 4)),
-    image: p.image,
-    keywords: `${p.name} ${p.category} ${p.categoryLabel} ${p.tagline} ${p.description}`.toLowerCase(),
-  })),
-];
-
 export const FrameNestHeader: React.FC = () => {
   const pathname = usePathname();
   const router = useRouter();
   const { totalItemsCount, openCart } = useCart();
   const { user, isAuthenticated, isAuthLoading, logout, openLoginModal, wishlist } = useAuth();
+  const { catalogProducts } = useLiveProducts();
+
+  const searchIndex: SearchEntry[] = React.useMemo(
+    () =>
+      catalogProducts.map((p) => ({
+        id: p.id,
+        name: p.name,
+        category: p.category,
+        price: p.price,
+        image: p.image,
+        keywords: `${p.name} ${p.category} ${p.categorySlug} ${p.description}`.toLowerCase(),
+      })),
+    [catalogProducts]
+  );
 
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -101,8 +97,8 @@ export const FrameNestHeader: React.FC = () => {
 
   const trimmedQuery = searchQuery.trim().toLowerCase();
   const searchResults = trimmedQuery
-    ? SEARCH_INDEX.filter((item) => item.keywords.includes(trimmedQuery)).slice(0, 6)
-    : SEARCH_INDEX.slice(0, 5);
+    ? searchIndex.filter((item) => item.keywords.includes(trimmedQuery)).slice(0, 6)
+    : searchIndex.slice(0, 5);
 
   const goToProduct = (id: string) => {
     setIsSearchOpen(false);
@@ -119,7 +115,7 @@ export const FrameNestHeader: React.FC = () => {
       setMobileMenuOpen(false);
       return;
     }
-    const exactMatch = SEARCH_INDEX.find((item) => item.keywords.includes(trimmedQuery));
+    const exactMatch = searchIndex.find((item) => item.keywords.includes(trimmedQuery));
     if (exactMatch) {
       goToProduct(exactMatch.id);
     } else {
@@ -145,11 +141,10 @@ export const FrameNestHeader: React.FC = () => {
           <nav ref={navRef} className="hidden lg:flex items-center gap-7">
             <Link
               href="/"
-              className={`${navLinkBase} ${
-                pathname === '/'
+              className={`${navLinkBase} ${pathname === '/'
                   ? 'text-[#183B2B] font-semibold after:content-[""] after:absolute after:-bottom-0.5 after:left-0 after:right-0 after:h-[2px] after:bg-[#183B2B] after:rounded-full'
                   : 'text-[#20231F] hover:text-[#183B2B]'
-              }`}
+                }`}
             >
               Home
             </Link>
@@ -159,17 +154,15 @@ export const FrameNestHeader: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setOpenDropdown((p) => (p === 'shop' ? null : 'shop'))}
-                className={`${navLinkBase} ${
-                  pathname.startsWith('/collections')
+                className={`${navLinkBase} ${pathname.startsWith('/collections')
                     ? 'text-[#183B2B] font-semibold'
                     : 'text-[#20231F] hover:text-[#183B2B]'
-                }`}
+                  }`}
               >
                 <span>Shop</span>
                 <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform ${
-                    openDropdown === 'shop' ? 'rotate-180' : ''
-                  }`}
+                  className={`w-3.5 h-3.5 transition-transform ${openDropdown === 'shop' ? 'rotate-180' : ''
+                    }`}
                 />
               </button>
               {openDropdown === 'shop' && (
@@ -220,33 +213,30 @@ export const FrameNestHeader: React.FC = () => {
 
             <Link
               href="/custom-frames"
-              className={`${navLinkBase} ${
-                pathname.startsWith('/custom-frames')
+              className={`${navLinkBase} ${pathname.startsWith('/custom-frames')
                   ? 'text-[#183B2B] font-semibold'
                   : 'text-[#20231F] hover:text-[#183B2B]'
-              }`}
+                }`}
             >
               Customize
             </Link>
 
             <Link
               href="/about"
-              className={`${navLinkBase} ${
-                pathname.startsWith('/about')
+              className={`${navLinkBase} ${pathname.startsWith('/about')
                   ? 'text-[#183B2B] font-semibold'
                   : 'text-[#20231F] hover:text-[#183B2B]'
-              }`}
+                }`}
             >
               About
             </Link>
 
             <Link
               href="/contact"
-              className={`${navLinkBase} ${
-                pathname.startsWith('/contact')
+              className={`${navLinkBase} ${pathname.startsWith('/contact')
                   ? 'text-[#183B2B] font-semibold'
                   : 'text-[#20231F] hover:text-[#183B2B]'
-              }`}
+                }`}
             >
               Contact
             </Link>
@@ -363,17 +353,13 @@ export const FrameNestHeader: React.FC = () => {
                   aria-label="Account menu"
                   className="flex items-center gap-1.5 p-1 rounded-full hover:bg-[#E8F0DB] transition-colors"
                 >
-                  {user.avatar ? (
-                    <img
-                      src={user.avatar}
-                      alt={user.name}
-                      className="w-7 h-7 rounded-full object-cover border border-[#315B3C]/30"
-                    />
-                  ) : (
-                    <div className="w-7 h-7 rounded-full bg-[#183B2B] text-white flex items-center justify-center font-bold text-xs">
-                      {user.name.charAt(0).toUpperCase()}
-                    </div>
-                  )}
+                  <UserAvatar
+                    src={user.avatar}
+                    name={user.name}
+                    email={user.email}
+                    className="w-7 h-7 rounded-full bg-[#183B2B] text-white border border-[#315B3C]/30"
+                    textClassName="font-bold text-xs text-white"
+                  />
                 </button>
               ) : (
                 <button

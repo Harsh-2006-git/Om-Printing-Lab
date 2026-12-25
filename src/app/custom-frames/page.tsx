@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -11,6 +11,8 @@ import {
   Minus,
   Plus,
   Sparkles,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
 import {
   CUSTOM_FRAME_COLORS,
@@ -22,6 +24,7 @@ import {
 import { LiveFramePreview } from '@/components/product/LiveFramePreview';
 import { CustomizationPanel } from '@/components/product/CustomizationPanel';
 import { useCart } from '@/context/CartContext';
+import { uploadImageToCloudinary } from '@/lib/uploadClient';
 
 function CustomFramesContent() {
   const router = useRouter();
@@ -37,12 +40,24 @@ function CustomFramesContent() {
   const [selectedSizeId, setSelectedSizeId] = useState('12x18');
   const [uploadedPhoto, setUploadedPhoto] = useState<string | null>(null);
   const [uploadedFileName, setUploadedFileName] = useState('');
-  const [isPhotoUploading, setIsPhotoUploading] = useState(false);
+  const [pendingPhotoFile, setPendingPhotoFile] = useState<File | null>(null);
+  const [cloudPhotoUrl, setCloudPhotoUrl] = useState<string | null>(null);
+  const [isSavingPhoto, setIsSavingPhoto] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [photoZoom, setPhotoZoom] = useState(1);
   const [photoRotation, setPhotoRotation] = useState(0);
   const [photoPan, setPhotoPan] = useState({ x: 0, y: 0 });
   const [quantity, setQuantity] = useState(1);
   const [addedToast, setAddedToast] = useState(false);
+  const localBlobUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (localBlobUrlRef.current) {
+        URL.revokeObjectURL(localBlobUrlRef.current);
+      }
+    };
+  }, []);
 
   const selectedDesign =
     FRAME_DESIGNS.find((d) => d.id === selectedDesignId) || FRAME_DESIGNS[0];
@@ -56,7 +71,18 @@ function CustomFramesContent() {
     selectedSize.originalPrice + selectedDesign.priceAddon + selectedMat.priceAddon;
   const discountPct = Math.round(((unitOriginalPrice - unitPrice) / unitOriginalPrice) * 100);
 
-  const handleBuildCartItem = () => ({
+  // Uploads to Cloudinary ONLY when the user commits (Add to Cart / Buy Now)
+  const ensureCloudPhotoUrl = async (): Promise<string> => {
+    if (!pendingPhotoFile) {
+      return cloudPhotoUrl || uploadedPhoto || product.defaultSamplePhoto;
+    }
+    const uploaded = await uploadImageToCloudinary(pendingPhotoFile, 'custom-photos');
+    setCloudPhotoUrl(uploaded.secureUrl);
+    setPendingPhotoFile(null);
+    return uploaded.secureUrl;
+  };
+
+  const handleBuildCartItem = (imageUrl: string) => ({
     productId: product.id,
     isCustom: true,
     name: `Custom ${selectedDesign.name}`,
@@ -65,18 +91,40 @@ function CustomFramesContent() {
     }${uploadedPhoto ? ' / Custom Photo' : ''}`,
     price: unitPrice,
     quantity,
-    image: uploadedPhoto || product.defaultSamplePhoto,
+    image: imageUrl,
   });
 
-  const handleAddToCart = () => {
-    addItem(handleBuildCartItem());
-    setAddedToast(true);
-    setTimeout(() => setAddedToast(false), 2000);
+  const handleAddToCart = async () => {
+    setActionError(null);
+    setIsSavingPhoto(true);
+    try {
+      const finalImageUrl = await ensureCloudPhotoUrl();
+      addItem(handleBuildCartItem(finalImageUrl));
+      setAddedToast(true);
+      setTimeout(() => setAddedToast(false), 2000);
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'Failed to save your photo. Please try again.'
+      );
+    } finally {
+      setIsSavingPhoto(false);
+    }
   };
 
-  const handleBuyNow = () => {
-    addItem(handleBuildCartItem());
-    router.push('/checkout');
+  const handleBuyNow = async () => {
+    setActionError(null);
+    setIsSavingPhoto(true);
+    try {
+      const finalImageUrl = await ensureCloudPhotoUrl();
+      addItem(handleBuildCartItem(finalImageUrl));
+      router.push('/checkout');
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'Failed to save your photo. Please try again.'
+      );
+    } finally {
+      setIsSavingPhoto(false);
+    }
   };
 
   return (
@@ -170,17 +218,35 @@ function CustomFramesContent() {
               onSelectSize={setSelectedSizeId}
               uploadedPhoto={uploadedPhoto}
               uploadedFileName={uploadedFileName}
-              onUploadPhoto={(photoUrl, fileName) => {
-                setUploadedPhoto(photoUrl);
+              isSavingPhoto={isSavingPhoto}
+              isSavedToCloud={Boolean(cloudPhotoUrl && !pendingPhotoFile)}
+              onUploadPhoto={(previewUrl, fileName, file) => {
+                if (localBlobUrlRef.current) {
+                  URL.revokeObjectURL(localBlobUrlRef.current);
+                  localBlobUrlRef.current = null;
+                }
+                if (previewUrl.startsWith('blob:')) {
+                  localBlobUrlRef.current = previewUrl;
+                }
+                setUploadedPhoto(previewUrl);
                 setUploadedFileName(fileName);
+                setPendingPhotoFile(file || null);
+                setCloudPhotoUrl(null);
+                setActionError(null);
                 setPhotoZoom(1);
                 setPhotoRotation(0);
                 setPhotoPan({ x: 0, y: 0 });
               }}
-              onUploadingChange={setIsPhotoUploading}
               onRemovePhoto={() => {
+                if (localBlobUrlRef.current) {
+                  URL.revokeObjectURL(localBlobUrlRef.current);
+                  localBlobUrlRef.current = null;
+                }
                 setUploadedPhoto(null);
                 setUploadedFileName('');
+                setPendingPhotoFile(null);
+                setCloudPhotoUrl(null);
+                setActionError(null);
                 setPhotoZoom(1);
                 setPhotoRotation(0);
                 setPhotoPan({ x: 0, y: 0 });
@@ -194,6 +260,16 @@ function CustomFramesContent() {
                 setPhotoPan({ x: 0, y: 0 });
               }}
             />
+
+            {actionError && (
+              <div
+                role="alert"
+                className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium flex items-center gap-2"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{actionError}</span>
+              </div>
+            )}
 
             {/* Quantity + Actions */}
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
@@ -219,11 +295,16 @@ function CustomFramesContent() {
 
               <button
                 type="button"
-                disabled={isPhotoUploading}
+                disabled={isSavingPhoto}
                 onClick={handleAddToCart}
                 className="flex-1 min-w-[140px] h-11 bg-[#183B2B] hover:bg-[#122D21] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold rounded-xl flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
               >
-                {addedToast ? (
+                {isSavingPhoto ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Saving photo...</span>
+                  </>
+                ) : addedToast ? (
                   <>
                     <Check className="w-4 h-4" />
                     <span>Added to Cart!</span>
@@ -238,7 +319,7 @@ function CustomFramesContent() {
 
               <button
                 type="button"
-                disabled={isPhotoUploading}
+                disabled={isSavingPhoto}
                 onClick={handleBuyNow}
                 className="flex-1 min-w-[110px] h-11 bg-white hover:bg-[#FAF7F2] disabled:opacity-60 border border-[#183B2B] text-[#183B2B] text-xs sm:text-sm font-semibold rounded-xl transition-all active:scale-[0.98]"
               >

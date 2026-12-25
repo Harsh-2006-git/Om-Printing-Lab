@@ -21,6 +21,8 @@ interface CartContextType {
   removeItem: (cartItemId: string) => void;
   updateQuantity: (cartItemId: string, newQty: number) => void;
   clearCart: () => void;
+  getProductQuantity: (productId: string) => number;
+  getProductCartItem: (productId: string) => CartItem | undefined;
   couponCode: string;
   couponLabel: string;
   discountPercent: number;
@@ -46,25 +48,34 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-function mergeCartItems(serverItems: CartItem[], localItems: CartItem[]): CartItem[] {
+const CART_STORAGE_KEY = 'om_atelier_cart';
+const COUPON_STORAGE_KEY = 'om_atelier_coupon';
+const CART_OWNER_KEY = 'om_atelier_cart_owner';
+
+function mergeGuestIntoServer(serverItems: CartItem[], guestItems: CartItem[]): CartItem[] {
   const merged: CartItem[] = [...serverItems];
-  for (const local of localItems) {
-    if (!local.isCustom && local.productId) {
+  for (const guest of guestItems) {
+    // Same exact cart item ID already exists on server — never double its quantity
+    if (merged.some((m) => m.cartItemId === guest.cartItemId)) {
+      continue;
+    }
+    if (!guest.isCustom && guest.productId) {
       const idx = merged.findIndex(
         (m) =>
           !m.isCustom &&
-          m.productId === local.productId &&
-          m.summary === local.summary &&
-          m.price === local.price
+          m.productId === guest.productId &&
+          m.summary === guest.summary &&
+          m.price === guest.price
       );
       if (idx >= 0) {
-        merged[idx] = { ...merged[idx], quantity: Math.min(99, merged[idx].quantity + local.quantity) };
+        merged[idx] = {
+          ...merged[idx],
+          quantity: Math.min(99, merged[idx].quantity + guest.quantity),
+        };
         continue;
       }
     }
-    if (!merged.some((m) => m.cartItemId === local.cartItemId)) {
-      merged.push(local);
-    }
+    merged.push(guest);
   }
   return merged;
 }
@@ -78,16 +89,17 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [roomPreviewConfig, setRoomPreviewConfig] = useState<CustomFrameConfig | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const syncedUserIdRef = useRef<string | null>(null);
+  const hydratedUserIdRef = useRef<string | null>(null);
 
   // Load initial local cart on mount
   useEffect(() => {
     try {
-      const stored = localStorage.getItem('om_atelier_cart');
+      const stored = localStorage.getItem(CART_STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed)) setItems(parsed);
       }
-      const storedCoupon = localStorage.getItem('om_atelier_coupon');
+      const storedCoupon = localStorage.getItem(COUPON_STORAGE_KEY);
       if (storedCoupon) {
         const clean = normalizeCoupon(storedCoupon);
         if (isValidCoupon(clean)) setCouponCode(clean);
@@ -99,11 +111,20 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  // Merge guest cart into server cart on sign-in
+  // Sync cart on sign-in / refresh (NEVER double quantities on refresh!)
   useEffect(() => {
     if (!isLoaded) return;
     if (status === 'unauthenticated') {
+      if (syncedUserIdRef.current) {
+        // User just signed out — clear owner flag so next guest session starts fresh
+        try {
+          localStorage.removeItem(CART_OWNER_KEY);
+        } catch {
+          // ignore
+        }
+      }
       syncedUserIdRef.current = null;
+      hydratedUserIdRef.current = null;
       return;
     }
     const userId = session?.user?.id;
@@ -122,51 +143,81 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         let localItems: CartItem[] = [];
         let localCoupon = '';
+        let localOwner = '';
         try {
-          localItems = JSON.parse(localStorage.getItem('om_atelier_cart') || '[]');
-          localCoupon = normalizeCoupon(localStorage.getItem('om_atelier_coupon'));
+          const rawItems = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || '[]');
+          localItems = Array.isArray(rawItems) ? rawItems : [];
+          localCoupon = normalizeCoupon(localStorage.getItem(COUPON_STORAGE_KEY));
+          localOwner = localStorage.getItem(CART_OWNER_KEY) || '';
         } catch {
           // ignore
         }
 
-        const mergedItems = mergeCartItems(serverItems, Array.isArray(localItems) ? localItems : []);
-        const nextCoupon = isValidCoupon(localCoupon)
-          ? localCoupon
-          : isValidCoupon(serverCoupon)
+        // Only merge local items when this local cart belongs to an anonymous guest who just logged in
+        const isFreshGuestSignIn = localOwner !== userId && localItems.length > 0;
+        const nextItems = isFreshGuestSignIn
+          ? mergeGuestIntoServer(serverItems, localItems)
+          : serverItems;
+
+        const nextCoupon = isValidCoupon(serverCoupon)
           ? serverCoupon
+          : isValidCoupon(localCoupon)
+          ? localCoupon
           : '';
 
-        setItems(mergedItems);
+        setItems(nextItems);
         setCouponCode(nextCoupon);
 
-        if (mergedItems.length !== serverItems.length || nextCoupon !== serverCoupon) {
+        try {
+          localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(nextItems));
+          localStorage.setItem(CART_OWNER_KEY, userId);
+          if (nextCoupon) {
+            localStorage.setItem(COUPON_STORAGE_KEY, nextCoupon);
+          } else {
+            localStorage.removeItem(COUPON_STORAGE_KEY);
+          }
+        } catch {
+          // ignore
+        }
+
+        if (isFreshGuestSignIn || (nextCoupon !== serverCoupon && nextCoupon)) {
           await fetch('/api/cart', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ items: mergedItems, couponCode: nextCoupon }),
+            body: JSON.stringify({ items: nextItems, couponCode: nextCoupon }),
           });
         }
       } catch {
         // ignore transient error
+      } finally {
+        hydratedUserIdRef.current = userId;
       }
     })();
   }, [isLoaded, status, session?.user?.id]);
 
-  // Persist changes to localStorage and (if signed in) server
+  // Persist changes to localStorage and (if signed in & hydrated) server
   useEffect(() => {
     if (!isLoaded) return;
+    // Wait until initial server GET finishes before overwriting server cart
+    if (status === 'authenticated' && hydratedUserIdRef.current !== session?.user?.id) {
+      return;
+    }
+
     try {
-      localStorage.setItem('om_atelier_cart', JSON.stringify(items));
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
       if (couponCode) {
-        localStorage.setItem('om_atelier_coupon', couponCode);
+        localStorage.setItem(COUPON_STORAGE_KEY, couponCode);
       } else {
-        localStorage.removeItem('om_atelier_coupon');
+        localStorage.removeItem(COUPON_STORAGE_KEY);
+      }
+      if (status === 'authenticated' && session?.user?.id) {
+        localStorage.setItem(CART_OWNER_KEY, session.user.id);
       }
     } catch {
       // ignore
     }
 
-    if (status === 'authenticated' && syncedUserIdRef.current === session?.user?.id) {
+    if (status === 'authenticated' && hydratedUserIdRef.current === session?.user?.id) {
       const timer = setTimeout(() => {
         fetch('/api/cart', {
           method: 'PUT',
@@ -205,12 +256,24 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .substring(2, 7)}`;
       return [...prev, { ...newItem, cartItemId }];
     });
-    setIsOpen(true);
   }, []);
 
   const removeItem = useCallback((cartItemId: string) => {
     setItems((prev) => prev.filter((item) => item.cartItemId !== cartItemId));
   }, []);
+
+  const getProductCartItem = useCallback(
+    (productId: string) => items.find((item) => !item.isCustom && item.productId === productId),
+    [items]
+  );
+
+  const getProductQuantity = useCallback(
+    (productId: string) =>
+      items
+        .filter((item) => !item.isCustom && item.productId === productId)
+        .reduce((sum, item) => sum + item.quantity, 0),
+    [items]
+  );
 
   const updateQuantity = useCallback((cartItemId: string, newQty: number) => {
     if (newQty <= 0) {
@@ -271,6 +334,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         removeItem,
         updateQuantity,
         clearCart,
+        getProductQuantity,
+        getProductCartItem,
         couponCode: totals.couponCode,
         couponLabel: totals.couponLabel,
         discountPercent: totals.discountPercent,

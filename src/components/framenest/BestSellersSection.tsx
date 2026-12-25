@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
-import { ArrowRight, ShoppingCart, Heart, Check } from 'lucide-react';
+import { ArrowRight, ShoppingCart, Heart, Minus, Plus } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
+import { useLiveProducts } from '@/hooks/useLiveProducts';
 
 export interface BestSellerItem {
   id: string;
@@ -73,9 +74,33 @@ export const BEST_SELLERS: BestSellerItem[] = [
 ];
 
 export const BestSellersSection: React.FC = () => {
-  const { addItem } = useCart();
+  const { addItem, updateQuantity, getProductCartItem, getProductQuantity } = useCart();
   const { wishlist, toggleWishlist } = useAuth();
-  const [addedId, setAddedId] = useState<string | null>(null);
+  const { catalogProducts, isLoading } = useLiveProducts();
+
+  const liveBestSellers: BestSellerItem[] = useMemo(() => {
+    const filtered = catalogProducts.filter((p) => p.id !== 'payment-test-1inr' && p.inStock);
+    const ranked = [...filtered].sort((a, b) => {
+      const score = (x: typeof a) =>
+        (x.badge === 'Best Seller' ? 30 : x.badge === 'Trending' ? 20 : x.badge === 'Top Rated' ? 15 : 0) +
+        x.popularity;
+      return score(b) - score(a);
+    });
+    return ranked.slice(0, 5).map((p) => ({
+      id: p.id,
+      name: p.name,
+      price: p.price,
+      originalPrice: p.originalPrice,
+      discount:
+        p.originalPrice > p.price
+          ? `${Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100)}% OFF`
+          : '',
+      badge: p.badge,
+      badgeStyle: p.badge === 'Trending' ? 'green' : 'gold',
+      image: p.image,
+      summary: p.summary,
+    }));
+  }, [catalogProducts]);
 
   const handleAdd = (item: BestSellerItem) => {
     addItem({
@@ -87,8 +112,6 @@ export const BestSellersSection: React.FC = () => {
       quantity: 1,
       image: item.image,
     });
-    setAddedId(item.id);
-    setTimeout(() => setAddedId(null), 1200);
   };
 
   return (
@@ -108,10 +131,25 @@ export const BestSellersSection: React.FC = () => {
       </div>
 
       {/* 5-col desktop, 2-col mobile */}
+      {isLoading ? (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="bg-white rounded-2xl border border-[#EFEAE2] overflow-hidden animate-pulse">
+              <div className="aspect-square bg-[#F1EDE4]" />
+              <div className="p-3.5 space-y-2">
+                <div className="h-3.5 bg-[#EDE8DE] rounded w-3/4" />
+                <div className="h-3 bg-[#EDE8DE] rounded w-1/2" />
+                <div className="h-9 bg-[#E8F0DB] rounded-lg mt-2" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4">
-        {BEST_SELLERS.map((item) => {
+        {liveBestSellers.map((item) => {
           const isWished = wishlist.includes(item.id);
-          const isJustAdded = addedId === item.id;
+          const cartItem = getProductCartItem(item.id);
+          const cartQty = getProductQuantity(item.id);
           return (
             <div
               key={item.id}
@@ -177,32 +215,44 @@ export const BestSellersSection: React.FC = () => {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleAdd(item)}
-                  className={`mt-3 w-full h-9 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] ${
-                    isJustAdded
-                      ? 'bg-[#315B3C] text-white'
-                      : 'bg-[#183B2B] hover:bg-[#122D21] text-white'
-                  }`}
-                >
-                  {isJustAdded ? (
-                    <>
-                      <Check className="w-3.5 h-3.5" />
-                      <span>Added!</span>
-                    </>
-                  ) : (
-                    <>
-                      <ShoppingCart className="w-3.5 h-3.5" />
-                      <span>Add to Cart</span>
-                    </>
-                  )}
-                </button>
+                {cartQty > 0 && cartItem ? (
+                  <div className="mt-3 w-full h-9 rounded-lg bg-[#E8F0DB] border border-[#183B2B] flex items-center justify-between overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => updateQuantity(cartItem.cartItemId, cartItem.quantity - 1)}
+                      aria-label={`Decrease quantity of ${item.name}`}
+                      className="w-10 h-full flex items-center justify-center bg-[#183B2B] hover:bg-[#122D21] text-white transition-colors"
+                    >
+                      <Minus className="w-3.5 h-3.5" />
+                    </button>
+                    <span className="text-xs font-extrabold text-[#183B2B]">
+                      {cartQty} in cart
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => updateQuantity(cartItem.cartItemId, cartItem.quantity + 1)}
+                      aria-label={`Increase quantity of ${item.name}`}
+                      className="w-10 h-full flex items-center justify-center bg-[#183B2B] hover:bg-[#122D21] text-white transition-colors"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => handleAdd(item)}
+                    className="mt-3 w-full h-9 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 bg-[#183B2B] hover:bg-[#122D21] text-white transition-all active:scale-[0.98]"
+                  >
+                    <ShoppingCart className="w-3.5 h-3.5" />
+                    <span>Add to Cart</span>
+                  </button>
+                )}
               </div>
             </div>
           );
         })}
       </div>
+      )}
     </section>
   );
 };

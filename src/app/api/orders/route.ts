@@ -4,6 +4,8 @@ import { authOptions } from '@/lib/auth';
 import { getAdminSession } from '@/lib/admin-auth';
 import { getAllOrders, getOrdersForUser } from '@/lib/orders';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const scope = searchParams.get('scope');

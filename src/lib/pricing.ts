@@ -1,8 +1,10 @@
 import { CartItem } from '@/types';
 
-export const FREE_SHIPPING_THRESHOLD = 999;
-export const STANDARD_SHIPPING_FEE = 79;
+export const FREE_SHIPPING_THRESHOLD = 0;
+export const STANDARD_SHIPPING_FEE = 0;
 export const HANDLING_FEE = 100;
+export const DEFAULT_FLAT_DISCOUNT_CODE = 'SAVE50';
+export const DEFAULT_FLAT_DISCOUNT_AMOUNT = 50;
 
 export const COUPONS: Record<string, number> = {
   FRAME20: 20,
@@ -70,8 +72,10 @@ export interface OrderTotals {
   amountToFreeShipping: number;
 }
 
+export const TEST_PRODUCT_ID = 'payment-test-1inr';
+
 export function calculateOrderTotals(
-  items: Pick<CartItem, 'price' | 'quantity'>[],
+  items: (Pick<CartItem, 'price' | 'quantity'> & { productId?: string })[],
   couponCode?: string | null
 ): OrderTotals {
   const subtotal = items.reduce((sum, item) => {
@@ -80,6 +84,9 @@ export function calculateOrderTotals(
     return sum + Math.round(safePrice) * safeQty;
   }, 0);
 
+  const isTestOnlyOrder =
+    items.length > 0 && items.every((item) => item.productId === TEST_PRODUCT_ID);
+
   const normalizedCoupon = normalizeCoupon(couponCode);
   const flatDiscount = normalizedCoupon ? FLAT_COUPONS[normalizedCoupon] || 0 : 0;
   const discountPercent = normalizedCoupon ? COUPONS[normalizedCoupon] || 0 : 0;
@@ -87,21 +94,24 @@ export function calculateOrderTotals(
   let validCoupon = '';
   let discountAmount = 0;
 
-  if (subtotal > 0 && flatDiscount > 0) {
-    validCoupon = normalizedCoupon;
-    discountAmount = Math.min(subtotal, flatDiscount);
-  } else if (subtotal > 0 && discountPercent > 0) {
+  if (!isTestOnlyOrder && subtotal > 0 && discountPercent > 0) {
     validCoupon = normalizedCoupon;
     discountAmount = Math.round((subtotal * discountPercent) / 100);
+  } else if (!isTestOnlyOrder && subtotal > 0 && flatDiscount > 0) {
+    validCoupon = normalizedCoupon;
+    discountAmount = Math.min(subtotal, flatDiscount);
+  } else if (!isTestOnlyOrder && subtotal > 0) {
+    // Extra ₹50 discount always applied on all non-test orders
+    validCoupon = DEFAULT_FLAT_DISCOUNT_CODE;
+    discountAmount = Math.min(subtotal, DEFAULT_FLAT_DISCOUNT_AMOUNT);
   }
 
   const afterDiscount = Math.max(0, subtotal - discountAmount);
-  const shippingAmount =
-    subtotal === 0 || afterDiscount >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_FEE;
-  const handlingFee = subtotal === 0 ? 0 : HANDLING_FEE;
+  // Packaging, All-India Express Delivery, GST & Handling are ALL included in the single ₹100 fee
+  const shippingAmount = 0;
+  const handlingFee = isTestOnlyOrder || subtotal === 0 ? 0 : HANDLING_FEE;
   const total = afterDiscount + shippingAmount + handlingFee;
-  const amountToFreeShipping =
-    subtotal === 0 ? FREE_SHIPPING_THRESHOLD : Math.max(0, FREE_SHIPPING_THRESHOLD - afterDiscount);
+  const amountToFreeShipping = 0;
 
   return {
     subtotal,

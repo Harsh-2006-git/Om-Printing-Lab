@@ -124,3 +124,53 @@ body {
 .animate-cat-marquee:active {
   animation-play-state: paused;
 }
+
+/* Crisp A4 Invoice Printing */
+@media print {
+  header,
+  footer,
+  .print\:hidden {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+    overflow: visible !important;
+  }
+  body.printing-invoice > *:not(#om-admin-invoice-portal) {
+    display: none !important;
+  }
+  body.printing-invoice {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+  #om-admin-invoice-portal {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  #om-admin-invoice-sheet {
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 277mm !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  #om-admin-invoice-sheet * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+}

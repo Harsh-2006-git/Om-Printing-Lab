@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
 import Image from 'next/image';
 import { Upload, Sliders, Check, ShoppingBag, Bookmark, RefreshCw, Maximize2, Sparkles, Layers, ChevronRight, Loader2 } from 'lucide-react';
 import { uploadImageToCloudinary } from '@/lib/uploadClient';
@@ -45,6 +45,17 @@ export const FrameStudio: React.FC<FrameStudioProps> = ({ initialConfig, embedde
   const [saveSuccessMsg, setSaveSuccessMsg] = useState('');
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [uploadErrorMsg, setUploadErrorMsg] = useState('');
+  const [pendingPhotoFile, setPendingPhotoFile] = useState<File | null>(null);
+  const [cloudPhotoUrl, setCloudPhotoUrl] = useState<string | null>(null);
+  const localBlobUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (localBlobUrlRef.current) {
+        URL.revokeObjectURL(localBlobUrlRef.current);
+      }
+    };
+  }, []);
 
   // Live Price Calculator in ₹ INR
   const calculatedInr = useMemo(() => {
@@ -109,56 +120,92 @@ export const FrameStudio: React.FC<FrameStudioProps> = ({ initialConfig, embedde
     ]
   );
 
-  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Preview locally only — zero Cloudinary upload until user clicks Save / Add to Cart
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setUploadErrorMsg('Please select a valid image file (JPG, PNG, WEBP, or HEIC).');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setUploadErrorMsg('Image must be smaller than 10 MB.');
+      return;
+    }
+    setUploadErrorMsg('');
+    if (localBlobUrlRef.current) {
+      URL.revokeObjectURL(localBlobUrlRef.current);
+    }
+    const previewUrl = URL.createObjectURL(file);
+    localBlobUrlRef.current = previewUrl;
+    setPhotoUrl(previewUrl);
+    setPhotoFileName(file.name);
+    setPendingPhotoFile(file);
+    setCloudPhotoUrl(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const ensureCloudPhotoUrl = async (): Promise<string> => {
+    if (!pendingPhotoFile) {
+      return cloudPhotoUrl || photoUrl;
+    }
+    const uploaded = await uploadImageToCloudinary(pendingPhotoFile, 'custom-photos');
+    setCloudPhotoUrl(uploaded.secureUrl);
+    setPendingPhotoFile(null);
+    return uploaded.secureUrl;
+  };
+
+  const handleAddToCart = async () => {
     setUploadErrorMsg('');
     setIsUploadingPhoto(true);
     try {
-      const uploaded = await uploadImageToCloudinary(file, 'custom-photos');
-      setPhotoUrl(uploaded.secureUrl);
-      setPhotoFileName(file.name);
+      const finalPhotoUrl = await ensureCloudPhotoUrl();
+      const colorName = FRAME_COLORS.find((c) => c.id === frameColor)?.name;
+      const glassName = GLASS_OPTIONS.find((g) => g.id === glass)?.name;
+      const sizeName = size === 'custom' ? `${customWidth}x${customHeight}" (Custom)` : `${size}"`;
+
+      addItem({
+        productId: 'custom-artisan-frame',
+        isCustom: true,
+        name: `Custom Handcrafted Frame (${sizeName})`,
+        summary: `${colorName} · ${matBoard !== 'none' ? `${matWidthInches}" Mat` : 'No Mat'} · ${glassName}`,
+        price: calculatedInr,
+        quantity: 1,
+        image: finalPhotoUrl,
+        customDetails: { ...currentConfig, photoUrl: finalPhotoUrl },
+      });
+
+      try {
+        confetti({
+          particleCount: 50,
+          spread: 60,
+          origin: { y: 0.8 },
+          colors: ['#7138C8', '#A855F7', '#EC4899', '#FAF7F2'],
+        });
+      } catch {
+        // ignore
+      }
     } catch (err) {
-      setUploadErrorMsg(err instanceof Error ? err.message : 'Upload failed.');
+      setUploadErrorMsg(err instanceof Error ? err.message : 'Failed to save photo.');
     } finally {
       setIsUploadingPhoto(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
-  const handleAddToCart = () => {
-    const colorName = FRAME_COLORS.find((c) => c.id === frameColor)?.name;
-    const glassName = GLASS_OPTIONS.find((g) => g.id === glass)?.name;
-    const sizeName = size === 'custom' ? `${customWidth}x${customHeight}" (Custom)` : `${size}"`;
-
-    addItem({
-      productId: 'custom-artisan-frame',
-      isCustom: true,
-      name: `Custom Handcrafted Frame (${sizeName})`,
-      summary: `${colorName} · ${matBoard !== 'none' ? `${matWidthInches}" Mat` : 'No Mat'} · ${glassName}`,
-      price: calculatedInr,
-      quantity: 1,
-      image: photoUrl,
-      customDetails: currentConfig,
-    });
-
+  const handleSaveDesign = async () => {
+    setUploadErrorMsg('');
+    setIsUploadingPhoto(true);
     try {
-      confetti({
-        particleCount: 50,
-        spread: 60,
-        origin: { y: 0.8 },
-        colors: ['#7138C8', '#A855F7', '#EC4899', '#FAF7F2'],
-      });
-    } catch {
-      // ignore
+      const finalPhotoUrl = await ensureCloudPhotoUrl();
+      const designTitle = `${FRAME_COLORS.find((c) => c.id === frameColor)?.name} ${size.toUpperCase()}`;
+      saveDesign(designTitle, { ...currentConfig, photoUrl: finalPhotoUrl });
+      setSaveSuccessMsg('Design saved to your account profile!');
+      setTimeout(() => setSaveSuccessMsg(''), 4000);
+    } catch (err) {
+      setUploadErrorMsg(err instanceof Error ? err.message : 'Failed to save design photo.');
+    } finally {
+      setIsUploadingPhoto(false);
     }
-  };
-
-  const handleSaveDesign = () => {
-    const designTitle = `${FRAME_COLORS.find((c) => c.id === frameColor)?.name} ${size.toUpperCase()}`;
-    saveDesign(designTitle, currentConfig);
-    setSaveSuccessMsg('Design saved to your FrameJoy account profile!');
-    setTimeout(() => setSaveSuccessMsg(''), 4000);
   };
 
   return (
@@ -241,10 +288,10 @@ export const FrameStudio: React.FC<FrameStudioProps> = ({ initialConfig, embedde
                       <Upload className="w-7 h-7 text-[#7138C8] group-hover:scale-110 transition-transform" />
                     )}
                     <span className="text-xs font-bold text-[#7138C8]">
-                      {isUploadingPhoto ? 'Uploading to Cloudinary...' : 'Choose photo from your device'}
+                      Choose photo from your device
                     </span>
-                    <span className="text-[11px] text-gray-500 truncate max-w-[200px]">
-                      {uploadErrorMsg || photoFileName}
+                    <span className="text-[11px] text-gray-500 truncate max-w-[240px]">
+                      {uploadErrorMsg || `${photoFileName} (preview only until saved)`}
                     </span>
                   </button>
                 </div>
@@ -259,8 +306,14 @@ export const FrameStudio: React.FC<FrameStudioProps> = ({ initialConfig, embedde
                       <button
                         key={preset.id}
                         onClick={() => {
+                          if (localBlobUrlRef.current) {
+                            URL.revokeObjectURL(localBlobUrlRef.current);
+                            localBlobUrlRef.current = null;
+                          }
                           setPhotoUrl(preset.url);
                           setPhotoFileName(preset.title);
+                          setPendingPhotoFile(null);
+                          setCloudPhotoUrl(null);
                         }}
                         className={`relative aspect-[3/4] rounded-xl border-2 overflow-hidden transition-all shadow-sm ${
                           photoUrl === preset.url
@@ -564,19 +617,27 @@ export const FrameStudio: React.FC<FrameStudioProps> = ({ initialConfig, embedde
 
               <div className="grid grid-cols-2 gap-3">
                 <button
+                  type="button"
+                  disabled={isUploadingPhoto}
                   onClick={handleAddToCart}
-                  className="bg-[#7138C8] hover:bg-[#5E2CA5] text-white py-3.5 px-4 rounded-2xl font-bold text-xs transition-all flex items-center justify-center gap-2 shadow-md shadow-purple-500/20"
+                  className="bg-[#7138C8] hover:bg-[#5E2CA5] disabled:opacity-60 text-white py-3.5 px-4 rounded-2xl font-bold text-xs transition-all flex items-center justify-center gap-2 shadow-md shadow-purple-500/20"
                 >
-                  <ShoppingBag className="w-4 h-4" />
-                  <span>Add to Cart</span>
+                  {isUploadingPhoto ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <ShoppingBag className="w-4 h-4" />
+                  )}
+                  <span>{isUploadingPhoto ? 'Saving...' : 'Add to Cart'}</span>
                 </button>
 
                 <button
+                  type="button"
+                  disabled={isUploadingPhoto}
                   onClick={handleSaveDesign}
-                  className="border border-gray-200 hover:border-[#7138C8] text-gray-700 hover:text-[#7138C8] py-3.5 px-4 rounded-2xl font-bold text-xs transition-colors flex items-center justify-center gap-2 bg-gray-50 hover:bg-[#F3EEFF]"
+                  className="border border-gray-200 hover:border-[#7138C8] disabled:opacity-60 text-gray-700 hover:text-[#7138C8] py-3.5 px-4 rounded-2xl font-bold text-xs transition-colors flex items-center justify-center gap-2 bg-gray-50 hover:bg-[#F3EEFF]"
                 >
                   <Bookmark className="w-4 h-4" />
-                  <span>Save Design</span>
+                  <span>{isUploadingPhoto ? 'Saving...' : 'Save Design'}</span>
                 </button>
               </div>
 

@@ -1,12 +1,10 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Star, Heart, ShoppingCart, Check } from 'lucide-react';
-import {
-  SEARCH_CATALOG_PRODUCTS,
-  SearchCatalogProduct,
-} from '@/data/catalogSearch';
+import { ArrowRight, Star, Heart, ShoppingCart, Minus, Plus } from 'lucide-react';
+import { SearchCatalogProduct } from '@/data/catalogSearch';
+import { useLiveProducts } from '@/hooks/useLiveProducts';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 
@@ -21,12 +19,12 @@ export const SimilarProductsSection: React.FC<SimilarProductsSectionProps> = ({
   categorySlug,
   categoryLabel,
 }) => {
-  const { addItem } = useCart();
+  const { addItem, updateQuantity, getProductCartItem, getProductQuantity } = useCart();
   const { wishlist, toggleWishlist } = useAuth();
-  const [addedId, setAddedId] = useState<string | null>(null);
+  const { catalogProducts } = useLiveProducts();
 
   const similar = useMemo(() => {
-    const others = SEARCH_CATALOG_PRODUCTS.filter((p) => p.id !== currentProductId);
+    const others = catalogProducts.filter((p) => p.id !== currentProductId);
     const sameCat = others.filter(
       (p) =>
         p.categorySlug === categorySlug ||
@@ -36,7 +34,7 @@ export const SimilarProductsSection: React.FC<SimilarProductsSectionProps> = ({
       .filter((p) => !sameCat.some((s) => s.id === p.id))
       .sort((a, b) => b.popularity - a.popularity);
     return [...sameCat, ...rest].slice(0, 5);
-  }, [currentProductId, categorySlug, categoryLabel]);
+  }, [catalogProducts, currentProductId, categorySlug, categoryLabel]);
 
   const handleAdd = (p: SearchCatalogProduct) => {
     addItem({
@@ -48,8 +46,6 @@ export const SimilarProductsSection: React.FC<SimilarProductsSectionProps> = ({
       quantity: 1,
       image: p.image,
     });
-    setAddedId(p.id);
-    setTimeout(() => setAddedId(null), 1100);
   };
 
   if (similar.length === 0) return null;
@@ -73,7 +69,8 @@ export const SimilarProductsSection: React.FC<SimilarProductsSectionProps> = ({
         {similar.map((p) => {
           const discount = Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100);
           const isWished = wishlist.includes(p.id);
-          const isAdded = addedId === p.id;
+          const cartItem = getProductCartItem(p.id);
+          const cartQty = getProductQuantity(p.id);
           return (
             <div
               key={p.id}
@@ -138,28 +135,39 @@ export const SimilarProductsSection: React.FC<SimilarProductsSectionProps> = ({
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={!p.inStock}
-                  onClick={() => handleAdd(p)}
-                  className={`mt-2.5 w-full h-8 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-all disabled:opacity-45 ${
-                    isAdded
-                      ? 'bg-[#315B3C] text-white'
-                      : 'bg-[#183B2B] hover:bg-[#122D21] text-white'
-                  }`}
-                >
-                  {isAdded ? (
-                    <>
-                      <Check className="w-3.5 h-3.5" />
-                      Added
-                    </>
-                  ) : (
-                    <>
-                      <ShoppingCart className="w-3.5 h-3.5" />
-                      {p.inStock ? 'Add to Cart' : 'Sold Out'}
-                    </>
-                  )}
-                </button>
+                {cartQty > 0 && cartItem ? (
+                  <div className="mt-2.5 w-full h-8 rounded-lg bg-[#E8F0DB] border border-[#183B2B] flex items-center justify-between overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => updateQuantity(cartItem.cartItemId, cartItem.quantity - 1)}
+                      aria-label={`Decrease quantity of ${p.name}`}
+                      className="w-8 h-full flex items-center justify-center bg-[#183B2B] hover:bg-[#122D21] text-white transition-colors"
+                    >
+                      <Minus className="w-3 h-3" />
+                    </button>
+                    <span className="text-[11px] font-extrabold text-[#183B2B]">
+                      {cartQty} in cart
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => updateQuantity(cartItem.cartItemId, cartItem.quantity + 1)}
+                      aria-label={`Increase quantity of ${p.name}`}
+                      className="w-8 h-full flex items-center justify-center bg-[#183B2B] hover:bg-[#122D21] text-white transition-colors"
+                    >
+                      <Plus className="w-3 h-3" />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={!p.inStock}
+                    onClick={() => handleAdd(p)}
+                    className="mt-2.5 w-full h-8 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 bg-[#183B2B] hover:bg-[#122D21] text-white transition-all disabled:opacity-45"
+                  >
+                    <ShoppingCart className="w-3.5 h-3.5" />
+                    {p.inStock ? 'Add to Cart' : 'Sold Out'}
+                  </button>
+                )}
               </div>
             </div>
           );

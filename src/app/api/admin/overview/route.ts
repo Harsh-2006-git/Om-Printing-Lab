@@ -1,62 +1,61 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin-auth';
 import { getDb } from '@/lib/mongodb';
-import { listAdminCoupons, listAdminProducts } from '@/lib/admin-store';
+import { listAdminProducts } from '@/lib/admin-store';
+import { buildDashboardAnalytics, DateRangeKey } from '@/lib/admin-analytics';
 import { Order } from '@/types';
+import { StoredUser } from '@/lib/users';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+const VALID_RANGES: DateRangeKey[] = ['7D', '30D', '3M', '1Y'];
+
+export async function GET(req: Request) {
   const { response } = requireAdmin();
   if (response) return response;
 
   try {
+    const { searchParams } = new URL(req.url);
+    const rawRange = (searchParams.get('range') || '30D').toUpperCase() as DateRangeKey;
+    const range: DateRangeKey = VALID_RANGES.includes(rawRange) ? rawRange : '30D';
+
     const db = await getDb();
-    const [orders, customersCount, products, coupons] = await Promise.all([
+    const [orders, users, products] = await Promise.all([
       db
         .collection<Order>('orders')
         .find({}, { projection: { _id: 0 } })
         .sort({ createdAt: -1, date: -1 })
         .toArray(),
-      db.collection('users').countDocuments(),
+      db
+        .collection<StoredUser>('users')
+        .find({}, { projection: { _id: 0, id: 1, name: 1, email: 1, createdAt: 1 } })
+        .sort({ createdAt: -1 })
+        .toArray(),
       listAdminProducts(),
-      listAdminCoupons(),
     ]);
 
-    const totalRevenue = orders.reduce((s, o) => s + (o.total || 0), 0);
-    const paidRevenue = orders
-      .filter((o) => (o.payment?.status || 'Paid') === 'Paid')
-      .reduce((s, o) => s + (o.total || 0), 0);
-    const codPending = orders
-      .filter((o) => o.payment?.status === 'Pending (COD)')
-      .reduce((s, o) => s + (o.total || 0), 0);
+    const customerRows = users.map((u) => {
+      const emailLower = (u.email || '').toLowerCase();
+      const userOrders = orders.filter(
+        (o) => o.userId === u.id || (o.customer?.email || '').toLowerCase() === emailLower
+      );
+      return {
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        ordersCount: userOrders.length,
+        totalSpent: userOrders.reduce((s, o) => s + (o.total || 0), 0),
+        createdAt: u.createdAt,
+      };
+    });
 
-    const statusCounts: Record<string, number> = {
-      Received: 0,
-      Printing: 0,
-      'Custom Joinery': 0,
-      'Glass Mounting': 0,
-      'Quality Check': 0,
-      Shipped: 0,
-      Delivered: 0,
-    };
-    for (const o of orders) {
-      statusCounts[o.status] = (statusCounts[o.status] || 0) + 1;
-    }
+    const analytics = buildDashboardAnalytics(orders, customerRows, products, range);
 
     return NextResponse.json({
-      kpis: {
-        totalRevenue,
-        paidRevenue,
-        codPending,
-        totalOrders: orders.length,
-        activeOrders: orders.filter((o) => o.status !== 'Delivered').length,
-        totalCustomers: customersCount,
-        totalProducts: products.length,
-        activeCoupons: coupons.filter((c) => c.active).length,
-      },
-      statusCounts,
-      recentOrders: orders.slice(0, 6),
+      analytics,
+      recentOrders: orders.slice(0, 5),
+      ordersCount: orders.length,
+      range,
     });
   } catch (err) {
     console.error('[admin/overview GET]', err);

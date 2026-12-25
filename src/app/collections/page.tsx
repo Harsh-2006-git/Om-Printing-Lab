@@ -14,13 +14,12 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
-  Check,
   CheckCircle2,
+  Minus,
+  Plus,
 } from 'lucide-react';
-import {
-  SEARCH_CATALOG_PRODUCTS,
-  SearchCatalogProduct,
-} from '@/data/catalogSearch';
+import { SearchCatalogProduct } from '@/data/catalogSearch';
+import { useLiveProducts } from '@/hooks/useLiveProducts';
 import {
   FilterSidebar,
   FilterState,
@@ -51,15 +50,16 @@ const CATEGORY_PARAM_MAP: Record<string, string> = {
   canvas: 'Wall Frames',
 };
 
-const ITEMS_PER_PAGE = 10;
+const ITEMS_PER_PAGE = 20;
 
 function CollectionsContent() {
   const searchParams = useSearchParams();
   const initialSearch = searchParams.get('search') || '';
   const initialCatParam = (searchParams.get('category') || '').toLowerCase();
 
-  const { addItem } = useCart();
+  const { addItem, updateQuantity, getProductCartItem, getProductQuantity } = useCart();
   const { wishlist, toggleWishlist } = useAuth();
+  const { catalogProducts, isLoading: isProductsLoading } = useLiveProducts();
 
   const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [filters, setFilters] = useState<FilterState>(() => {
@@ -70,7 +70,6 @@ function CollectionsContent() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [page, setPage] = useState(1);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [addedId, setAddedId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   // Sync URL query params if user navigates from navbar dropdown / homepage
@@ -88,7 +87,7 @@ function CollectionsContent() {
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    let list = SEARCH_CATALOG_PRODUCTS.filter((p) => {
+    let list = catalogProducts.filter((p) => {
       if (q) {
         const hay = `${p.name} ${p.category} ${p.material} ${p.description} ${p.colors.join(' ')} ${p.sizes.join(' ')}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -142,7 +141,7 @@ function CollectionsContent() {
     }
 
     return list;
-  }, [searchQuery, filters, sortBy]);
+  }, [catalogProducts, searchQuery, filters, sortBy]);
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / ITEMS_PER_PAGE));
   const safePage = Math.min(page, totalPages);
@@ -166,10 +165,8 @@ function CollectionsContent() {
       quantity: 1,
       image: p.image,
     });
-    setAddedId(p.id);
     setToast(`${p.name} added to cart`);
-    setTimeout(() => setAddedId(null), 1100);
-    setTimeout(() => setToast(null), 2200);
+    setTimeout(() => setToast(null), 2000);
   };
 
   // Removable filter chips
@@ -314,6 +311,7 @@ function CollectionsContent() {
           <aside className="hidden lg:block w-[245px] shrink-0 bg-white rounded-2xl border border-[#E6E1D8] shadow-soft p-4 sticky top-[92px]">
             <FilterSidebar
               filters={filters}
+              products={catalogProducts}
               onChange={(next) => {
                 setFilters(next);
                 setPage(1);
@@ -431,8 +429,24 @@ function CollectionsContent() {
               </div>
             )}
 
-            {/* Empty State */}
-            {visibleProducts.length === 0 ? (
+            {/* Loading Skeleton / Empty State */}
+            {isProductsLoading ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3.5">
+                {Array.from({ length: 10 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="bg-white rounded-2xl border border-[#EFEAE2] overflow-hidden animate-pulse"
+                  >
+                    <div className="aspect-square bg-[#F1EDE4]" />
+                    <div className="p-3 space-y-2">
+                      <div className="h-3 bg-[#EDE8DE] rounded w-3/4" />
+                      <div className="h-3 bg-[#EDE8DE] rounded w-1/2" />
+                      <div className="h-8 bg-[#E8F0DB] rounded-lg mt-2" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : visibleProducts.length === 0 ? (
               <div className="bg-white rounded-2xl border border-[#E6E1D8] p-12 text-center shadow-soft">
                 <Search className="w-10 h-10 text-[#C4BFB5] mx-auto mb-3" />
                 <h2 className="font-heading text-lg font-bold text-[#20231F] mb-1">
@@ -455,7 +469,6 @@ function CollectionsContent() {
                 {visibleProducts.map((p) => {
                   const discount = Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100);
                   const isWished = wishlist.includes(p.id);
-                  const isAdded = addedId === p.id;
 
                   return (
                     <div
@@ -524,28 +537,46 @@ function CollectionsContent() {
                           </div>
                         </div>
 
-                        <button
-                          type="button"
-                          disabled={!p.inStock}
-                          onClick={() => handleAddToCart(p)}
-                          className={`mt-2.5 w-full h-8 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-all disabled:opacity-45 disabled:cursor-not-allowed ${
-                            isAdded
-                              ? 'bg-[#315B3C] text-white'
-                              : 'bg-[#183B2B] hover:bg-[#122D21] text-white'
-                          }`}
-                        >
-                          {isAdded ? (
-                            <>
-                              <Check className="w-3.5 h-3.5" />
-                              Added
-                            </>
-                          ) : (
-                            <>
+                        {(() => {
+                          const cartItem = getProductCartItem(p.id);
+                          const cartQty = getProductQuantity(p.id);
+                          if (cartQty > 0 && cartItem) {
+                            return (
+                              <div className="mt-2.5 w-full h-8 rounded-lg bg-[#E8F0DB] border border-[#183B2B] flex items-center justify-between overflow-hidden">
+                                <button
+                                  type="button"
+                                  onClick={() => updateQuantity(cartItem.cartItemId, cartItem.quantity - 1)}
+                                  aria-label={`Decrease quantity of ${p.name}`}
+                                  className="w-8 h-full flex items-center justify-center bg-[#183B2B] hover:bg-[#122D21] text-white transition-colors"
+                                >
+                                  <Minus className="w-3 h-3" />
+                                </button>
+                                <span className="text-[11px] font-extrabold text-[#183B2B]">
+                                  {cartQty} in cart
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => updateQuantity(cartItem.cartItemId, cartItem.quantity + 1)}
+                                  aria-label={`Increase quantity of ${p.name}`}
+                                  className="w-8 h-full flex items-center justify-center bg-[#183B2B] hover:bg-[#122D21] text-white transition-colors"
+                                >
+                                  <Plus className="w-3 h-3" />
+                                </button>
+                              </div>
+                            );
+                          }
+                          return (
+                            <button
+                              type="button"
+                              disabled={!p.inStock}
+                              onClick={() => handleAddToCart(p)}
+                              className="mt-2.5 w-full h-8 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 bg-[#183B2B] hover:bg-[#122D21] text-white transition-all disabled:opacity-45 disabled:cursor-not-allowed"
+                            >
                               <ShoppingCart className="w-3.5 h-3.5" />
                               {p.inStock ? 'Add to Cart' : 'Sold Out'}
-                            </>
-                          )}
-                        </button>
+                            </button>
+                          );
+                        })()}
                       </div>
                     </div>
                   );
@@ -627,15 +658,46 @@ function CollectionsContent() {
                               }`}
                             />
                           </button>
-                          <button
-                            type="button"
-                            disabled={!p.inStock}
-                            onClick={() => handleAddToCart(p)}
-                            className="h-9 px-4 rounded-lg bg-[#183B2B] hover:bg-[#122D21] text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-45"
-                          >
-                            <ShoppingCart className="w-3.5 h-3.5" />
-                            {p.inStock ? 'Add to Cart' : 'Sold Out'}
-                          </button>
+                          {(() => {
+                            const cartItem = getProductCartItem(p.id);
+                            const cartQty = getProductQuantity(p.id);
+                            if (cartQty > 0 && cartItem) {
+                              return (
+                                <div className="h-9 rounded-lg bg-[#E8F0DB] border border-[#183B2B] flex items-center justify-between overflow-hidden min-w-[126px]">
+                                  <button
+                                    type="button"
+                                    onClick={() => updateQuantity(cartItem.cartItemId, cartItem.quantity - 1)}
+                                    aria-label={`Decrease quantity of ${p.name}`}
+                                    className="w-8 h-full flex items-center justify-center bg-[#183B2B] hover:bg-[#122D21] text-white transition-colors"
+                                  >
+                                    <Minus className="w-3 h-3" />
+                                  </button>
+                                  <span className="px-2 text-[11px] font-extrabold text-[#183B2B] whitespace-nowrap">
+                                    {cartQty} in cart
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => updateQuantity(cartItem.cartItemId, cartItem.quantity + 1)}
+                                    aria-label={`Increase quantity of ${p.name}`}
+                                    className="w-8 h-full flex items-center justify-center bg-[#183B2B] hover:bg-[#122D21] text-white transition-colors"
+                                  >
+                                    <Plus className="w-3 h-3" />
+                                  </button>
+                                </div>
+                              );
+                            }
+                            return (
+                              <button
+                                type="button"
+                                disabled={!p.inStock}
+                                onClick={() => handleAddToCart(p)}
+                                className="h-9 px-4 rounded-lg bg-[#183B2B] hover:bg-[#122D21] text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-45"
+                              >
+                                <ShoppingCart className="w-3.5 h-3.5" />
+                                {p.inStock ? 'Add to Cart' : 'Sold Out'}
+                              </button>
+                            );
+                          })()}
                         </div>
                       </div>
                     </div>
@@ -710,6 +772,7 @@ function CollectionsContent() {
           <div className="relative z-10 w-[85vw] max-w-[320px] bg-white h-full p-5 shadow-2xl">
             <FilterSidebar
               filters={filters}
+              products={catalogProducts}
               onChange={(next) => {
                 setFilters(next);
                 setPage(1);

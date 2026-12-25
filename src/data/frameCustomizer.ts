@@ -228,6 +228,37 @@ export const CUSTOM_SIZES: CustomSizeOption[] = [
 ];
 
 export const SHOWCASE_PRODUCTS: Record<string, ShowcaseProduct> = {
+  'payment-test-1inr': {
+    id: 'payment-test-1inr',
+    name: 'Payment Test Sample (₹1)',
+    categoryLabel: 'Test Sample',
+    categorySlug: 'personalized',
+    badge: '₹1 Test',
+    rating: 5.0,
+    reviewsCount: 1,
+    basePrice: 1,
+    originalPrice: 1,
+    discountPercent: 0,
+    description:
+      'Temporary ₹1 item with shipping & handling waived so you can test the real Razorpay checkout end-to-end.',
+    longDescription:
+      'Use this temporary ₹1 product to verify live Razorpay order creation, payment popup, HMAC signature verification, and order confirmation in MongoDB. Remove it before full launch.',
+    gallery: [
+      {
+        src: '/images/frames/walnut-front.jpg',
+        alt: 'Payment test sample frame',
+        label: 'Sample View',
+      },
+    ],
+    defaultDesignId: 'classic-wooden',
+    defaultColorId: 'brown',
+    defaultSamplePhoto: '/images/frames/walnut-front.jpg',
+    orientation: 'Portrait',
+    thickness: 'Test Sample',
+    glassType: 'N/A',
+    mountingType: 'Test Item',
+    material: 'Wood',
+  },
   'premium-wooden-frame': {
     id: 'premium-wooden-frame',
     name: 'Premium Wooden Frame',

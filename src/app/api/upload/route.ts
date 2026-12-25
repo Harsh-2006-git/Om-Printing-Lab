@@ -63,6 +63,7 @@ export async function POST(req: Request) {
     const result = await uploadImageBuffer(buffer, {
       folder: targetFolder,
       tags: ['om-frames', folderKey],
+      ...(folderKey === 'products' ? { maxDimension: 1200 } : {}),
     });
 
     return NextResponse.json({

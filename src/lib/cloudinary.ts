@@ -25,9 +25,22 @@ export async function uploadImageBuffer(
     folder?: string;
     publicId?: string;
     tags?: string[];
+    maxDimension?: number;
   } = {}
 ): Promise<UploadApiResponse> {
   ensureConfigured();
+
+  const transformation = options.maxDimension
+    ? [
+        {
+          width: options.maxDimension,
+          height: options.maxDimension,
+          crop: 'limit',
+          quality: 'auto:good',
+          fetch_format: 'auto',
+        },
+      ]
+    : [{ quality: 'auto:good', fetch_format: 'auto' }];
 
   const uploadOptions: UploadApiOptions = {
     folder: options.folder || 'om-frames/custom-photos',
@@ -36,7 +49,7 @@ export async function uploadImageBuffer(
     unique_filename: true,
     use_filename: false,
     tags: options.tags || ['om-frames'],
-    transformation: [{ quality: 'auto:good', fetch_format: 'auto' }],
+    transformation,
   };
 
   if (options.publicId) {

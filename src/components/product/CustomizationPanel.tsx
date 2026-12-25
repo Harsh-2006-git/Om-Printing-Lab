@@ -24,7 +24,6 @@ import {
   FRAME_DESIGNS,
   MAT_COLORS,
 } from '@/data/frameCustomizer';
-import { uploadImageToCloudinary } from '@/lib/uploadClient';
 
 interface CustomizationPanelProps {
   activeStep: number;
@@ -39,9 +38,10 @@ interface CustomizationPanelProps {
   onSelectSize: (id: string) => void;
   uploadedPhoto: string | null;
   uploadedFileName: string;
-  onUploadPhoto: (photoUrl: string, fileName: string, publicId?: string) => void;
+  onUploadPhoto: (photoUrl: string, fileName: string, file?: File) => void;
   onRemovePhoto: () => void;
-  onUploadingChange?: (isUploading: boolean) => void;
+  isSavingPhoto?: boolean;
+  isSavedToCloud?: boolean;
   zoom: number;
   onZoomChange: (val: number) => void;
   onRotate: () => void;
@@ -71,7 +71,8 @@ export const CustomizationPanel: React.FC<CustomizationPanelProps> = ({
   uploadedFileName,
   onUploadPhoto,
   onRemovePhoto,
-  onUploadingChange,
+  isSavingPhoto = false,
+  isSavedToCloud = false,
   zoom,
   onZoomChange,
   onRotate,
@@ -79,30 +80,23 @@ export const CustomizationPanel: React.FC<CustomizationPanelProps> = ({
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
-  const handleFile = async (file?: File) => {
+  const handleFile = (file?: File) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       setUploadError('Please upload a valid image file (JPG, PNG, WEBP, or HEIC).');
       return;
     }
+    if (file.size > 10 * 1024 * 1024) {
+      setUploadError('Image must be smaller than 10 MB.');
+      return;
+    }
 
     setUploadError(null);
-    setIsUploading(true);
-    onUploadingChange?.(true);
-
-    try {
-      const uploaded = await uploadImageToCloudinary(file, 'custom-photos');
-      onUploadPhoto(uploaded.secureUrl, file.name, uploaded.publicId);
-    } catch (err) {
-      setUploadError(err instanceof Error ? err.message : 'Failed to upload image.');
-    } finally {
-      setIsUploading(false);
-      onUploadingChange?.(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    }
+    const localPreviewUrl = URL.createObjectURL(file);
+    onUploadPhoto(localPreviewUrl, file.name, file);
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   return (
@@ -365,44 +359,30 @@ export const CustomizationPanel: React.FC<CustomizationPanelProps> = ({
               <div
                 onDragOver={(e) => {
                   e.preventDefault();
-                  if (!isUploading) setIsDraggingFile(true);
+                  if (!isSavingPhoto) setIsDraggingFile(true);
                 }}
                 onDragLeave={() => setIsDraggingFile(false)}
                 onDrop={(e) => {
                   e.preventDefault();
                   setIsDraggingFile(false);
-                  if (!isUploading) handleFile(e.dataTransfer.files?.[0]);
+                  if (!isSavingPhoto) handleFile(e.dataTransfer.files?.[0]);
                 }}
-                onClick={() => !isUploading && fileInputRef.current?.click()}
+                onClick={() => !isSavingPhoto && fileInputRef.current?.click()}
                 className={`border-2 border-dashed rounded-xl p-4 text-center transition-all ${
-                  isUploading
+                  isSavingPhoto
                     ? 'border-[#183B2B] bg-white cursor-wait'
                     : isDraggingFile
                     ? 'border-[#183B2B] bg-white cursor-pointer'
                     : 'border-[#9BB086] bg-white/65 hover:bg-white hover:border-[#183B2B] cursor-pointer'
                 }`}
               >
-                {isUploading ? (
-                  <>
-                    <Loader2 className="w-6 h-6 text-[#183B2B] mx-auto mb-1.5 animate-spin" />
-                    <p className="text-xs font-bold text-[#183B2B]">
-                      Uploading to Cloudinary...
-                    </p>
-                    <p className="text-[10.5px] text-[#55634F] mt-0.5">
-                      Please wait a moment
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <Upload className="w-6 h-6 text-[#183B2B] mx-auto mb-1.5" />
-                    <p className="text-xs font-bold text-[#183B2B]">
-                      Upload Your Photo or Drag &amp; Drop Here
-                    </p>
-                    <p className="text-[10.5px] text-[#55634F] mt-0.5">
-                      JPG, PNG, WEBP, HEIC (max 10 MB) — saved securely via Cloudinary
-                    </p>
-                  </>
-                )}
+                <Upload className="w-6 h-6 text-[#183B2B] mx-auto mb-1.5" />
+                <p className="text-xs font-bold text-[#183B2B]">
+                  Upload Your Photo or Drag &amp; Drop Here
+                </p>
+                <p className="text-[10.5px] text-[#55634F] mt-0.5">
+                  Instant local preview — uploaded only when you add to cart or buy
+                </p>
               </div>
             ) : (
               <div className="bg-white rounded-xl border border-[#CFD9BF] p-3 space-y-3">
@@ -416,21 +396,27 @@ export const CustomizationPanel: React.FC<CustomizationPanelProps> = ({
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-[#183B2B] truncate flex items-center gap-1">
                         <span className="truncate">{uploadedFileName || 'Your photo'}</span>
-                        <CloudUpload className="w-3 h-3 text-emerald-600 shrink-0" />
+                        {isSavedToCloud && (
+                          <CloudUpload className="w-3 h-3 text-emerald-600 shrink-0" />
+                        )}
                       </p>
                       <p className="text-[10px] text-[#315B3C]">
-                        {isUploading ? 'Uploading replacement...' : 'Drag directly on preview to reposition'}
+                        {isSavingPhoto
+                          ? 'Saving photo to cloud...'
+                          : isSavedToCloud
+                          ? 'Saved securely · Drag preview to reposition'
+                          : 'Preview only — saves when added to cart or bought'}
                       </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
-                      disabled={isUploading}
+                      disabled={isSavingPhoto}
                       onClick={() => fileInputRef.current?.click()}
                       className="px-2.5 py-1.5 rounded-lg border border-[#CFD9BF] hover:border-[#183B2B] text-[10.5px] font-semibold text-[#183B2B] flex items-center gap-1 disabled:opacity-50"
                     >
-                      {isUploading ? (
+                      {isSavingPhoto ? (
                         <Loader2 className="w-3 h-3 animate-spin" />
                       ) : (
                         <RefreshCw className="w-3 h-3" />

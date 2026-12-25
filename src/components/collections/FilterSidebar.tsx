@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import {
-  SEARCH_CATALOG_PRODUCTS,
+  SearchCatalogProduct,
   SEARCH_CATEGORIES,
   SEARCH_COLORS,
   SEARCH_MATERIALS,
@@ -45,6 +45,7 @@ interface FilterSidebarProps {
   onClearAll: () => void;
   onApplyMobile?: () => void;
   isMobile?: boolean;
+  products?: SearchCatalogProduct[];
 }
 
 function toggleInArray(list: string[], value: string): string[] {
@@ -57,6 +58,7 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
   onClearAll,
   onApplyMobile,
   isMobile = false,
+  products = [],
 }) => {
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     category: true,
@@ -69,10 +71,14 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
   });
   const [showAllCats, setShowAllCats] = useState(false);
 
+  const allCategories = Array.from(
+    new Set([...SEARCH_CATEGORIES, ...products.map((p) => p.category).filter(Boolean)])
+  );
+
   const toggleSection = (key: string) =>
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
 
-  const visibleCategories = showAllCats ? SEARCH_CATEGORIES : SEARCH_CATEGORIES.slice(0, 4);
+  const visibleCategories = showAllCats ? allCategories : allCategories.slice(0, 4);
 
   const sectionHeader = (key: string, label: string, count = 0) => (
     <button
@@ -134,7 +140,7 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
           {openSections.category && (
             <div className="pb-2.5 space-y-1.5">
               {visibleCategories.map((cat) => {
-                const count = SEARCH_CATALOG_PRODUCTS.filter((p) => p.category === cat).length;
+                const count = products.filter((p) => p.category === cat).length;
                 const checked = filters.categories.includes(cat);
                 return (
                   <label
@@ -159,13 +165,15 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
                   </label>
                 );
               })}
-              <button
-                type="button"
-                onClick={() => setShowAllCats((p) => !p)}
-                className="text-[11px] font-semibold text-[#315B3C] hover:underline pt-0.5"
-              >
-                {showAllCats ? '− Show Less' : `+ Show More (${SEARCH_CATEGORIES.length - 4})`}
-              </button>
+              {allCategories.length > 4 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllCats((p) => !p)}
+                  className="text-[11px] font-semibold text-[#315B3C] hover:underline pt-0.5"
+                >
+                  {showAllCats ? '− Show Less' : `+ Show More (${allCategories.length - 4})`}
+                </button>
+              )}
             </div>
           )}
         </div>
