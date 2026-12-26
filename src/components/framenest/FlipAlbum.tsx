@@ -214,8 +214,8 @@ export const FlipAlbum: React.FC = () => {
 
         {/* Page Number */}
         <div
-          className={`absolute bottom-2 ${side === 'left' ? 'left-3' : 'right-3'
-            } z-20 px-2 py-0.5 rounded-full bg-black/45 backdrop-blur-sm text-[9px] font-semibold text-white/90`}
+          className={`absolute bottom-1 sm:bottom-2 ${side === 'left' ? 'left-1.5 sm:left-3' : 'right-1.5 sm:right-3'
+            } z-20 px-1.5 sm:px-2 py-0.5 rounded-full bg-black/50 backdrop-blur-sm text-[8px] sm:text-[9px] font-semibold text-white/90`}
         >
           {side === 'left' ? spreadIdx * 2 + 1 : spreadIdx * 2 + 2}
         </div>
@@ -229,7 +229,7 @@ export const FlipAlbum: React.FC = () => {
           }}
           aria-label="View full high-res spread"
           title="View Full High-Res Spread"
-          className="absolute top-2.5 right-2.5 z-20 p-1.5 rounded-full bg-black/60 hover:bg-black/85 text-white opacity-0 group-hover:opacity-100 transition-opacity shadow-md"
+          className="hidden sm:flex absolute top-2.5 right-2.5 z-20 p-1.5 rounded-full bg-black/60 hover:bg-black/85 text-white opacity-0 group-hover:opacity-100 transition-opacity shadow-md"
         >
           <Maximize2 className="w-3.5 h-3.5" />
         </button>
@@ -242,9 +242,9 @@ export const FlipAlbum: React.FC = () => {
       id="interactive-album"
       className="relative w-full py-10 sm:py-14 bg-[#FAF7F2] overflow-hidden select-none border-y border-[#E6E1D8]"
     >
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
+      <div className="max-w-[1440px] mx-auto px-0 sm:px-6 lg:px-10">
         {/* Header */}
-        <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-7">
+        <div className="text-center max-w-2xl mx-auto px-4 sm:px-0 mb-5 sm:mb-7">
           <div className="inline-flex items-center justify-center gap-2 mb-2">
             <span className="w-6 h-[1px] bg-[#E9A52D]" />
             <span className="text-[10px] sm:text-[11px] font-bold tracking-[0.22em] uppercase text-[#315B3C]">
@@ -253,26 +253,25 @@ export const FlipAlbum: React.FC = () => {
             <span className="w-6 h-[1px] bg-[#E9A52D]" />
           </div>
 
-          <h2 className="font-heading text-2xl sm:text-3xl md:text-4xl text-[#183B2B] font-bold tracking-tight mb-2">
+          <h2 className="font-heading text-[24px] sm:text-3xl md:text-4xl text-[#183B2B] font-bold tracking-tight mb-2">
             Handcrafted Luxury Wedding Albums
           </h2>
 
           <p className="text-[#5A5752] text-xs sm:text-sm leading-relaxed max-w-xl mx-auto">
             Flip through a real 62-spread layflat wedding album printed at our lab. Click any page, swipe, or use the arrows to explore every panoramic spread.
           </p>
-
-
         </div>
 
-        {/* 3D Photobook Stage */}
+        {/* 3D Photobook Stage — full-width on mobile for maximum spread size */}
         <div
-          className={`relative mx-auto w-full my-3 sm:my-5 px-2 sm:px-8 transition-all duration-700 ease-out ${isOpen ? 'max-w-[96vw] xl:max-w-[1340px]' : 'max-w-[360px] sm:max-w-[480px] md:max-w-[540px]'
-            }`}
+          className={`relative mx-auto w-full my-2 sm:my-5 px-0 sm:px-8 transition-all duration-700 ease-out ${
+            isOpen ? 'max-w-full sm:max-w-[96vw] xl:max-w-[1380px]' : 'max-w-[360px] px-4 sm:px-8 sm:max-w-[480px] md:max-w-[560px]'
+          }`}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
-          {/* Hardcover Outer Casing */}
-          <div className="relative w-full rounded-xl sm:rounded-2xl p-2 sm:p-3 bg-[#14221B] shadow-[0_24px_60px_rgba(24,59,43,0.25),0_10px_28px_rgba(0,0,0,0.16)] border border-[#243B2F]">
+          {/* Hardcover Outer Casing — thin full-bleed bezel on mobile, lush frame on desktop */}
+          <div className="relative w-full rounded-none sm:rounded-2xl p-1 sm:p-3 bg-[#14221B] shadow-[0_18px_40px_rgba(24,59,43,0.2)] sm:shadow-[0_24px_60px_rgba(24,59,43,0.25),0_10px_28px_rgba(0,0,0,0.16)] border-y sm:border border-[#243B2F]">
             {/* CASE 1: Front Cover Closed */}
             {isFrontClosed && (
               <div
@@ -440,31 +439,7 @@ export const FlipAlbum: React.FC = () => {
             <div className="w-[98.8%] h-0.5 bg-[#DCDED8] rounded-b-sm mx-auto" />
           </div>
 
-          {/* Left / Right Nav Arrows */}
-          <button
-            type="button"
-            onClick={turnPrev}
-            disabled={currentStep <= 0}
-            aria-label="Previous Spread"
-            className={`absolute -left-1 sm:left-0 top-1/2 -translate-y-1/2 z-30 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 border border-[#E6E1D8] shadow-soft flex items-center justify-center text-[#183B2B] transition-all ${currentStep <= 0
-              ? 'opacity-30 cursor-not-allowed'
-              : 'hover:bg-[#183B2B] hover:text-white hover:border-[#183B2B]'
-              }`}
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={turnNext}
-            aria-label="Next Spread"
-            className="absolute -right-1 sm:right-0 top-1/2 -translate-y-1/2 z-30 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 border border-[#E6E1D8] shadow-soft flex items-center justify-center text-[#183B2B] hover:bg-[#183B2B] hover:text-white hover:border-[#183B2B] transition-all"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </button>
         </div>
-
-
       </div>
 
       {/* Fullscreen High-Res Lightbox */}

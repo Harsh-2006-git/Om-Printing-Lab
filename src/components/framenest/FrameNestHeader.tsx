@@ -2,6 +2,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -16,6 +17,12 @@ import {
   MapPin,
   CreditCard,
   LogOut,
+  Home,
+  ShoppingBag,
+  Grid,
+  Sparkles,
+  Info,
+  Phone,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
@@ -23,6 +30,47 @@ import { CATEGORIES } from '@/data/categories';
 import { useLiveProducts } from '@/hooks/useLiveProducts';
 import { FrameNestLogo } from './FrameNestLogo';
 import { UserAvatar } from '@/components/UserAvatar';
+import {
+  InstagramLogo,
+  WhatsAppLogo,
+  YouTubeLogo,
+  GoogleMapsLogo,
+  GmailLogo,
+  PlaybookLogo,
+} from './SocialBrandIcons';
+
+const MOBILE_SOCIAL_LINKS = [
+  {
+    name: 'WhatsApp',
+    href: 'https://wa.me/916265303386?text=Hi%20Om%20Photography,%20I%27d%20like%20to%20inquire%20about%20your%20services!',
+    Icon: WhatsAppLogo,
+  },
+  {
+    name: 'Instagram',
+    href: 'https://www.instagram.com/om_photography_03?igsh=eWxqdmxkazBiczV3&utm_source=qr',
+    Icon: InstagramLogo,
+  },
+  {
+    name: 'YouTube',
+    href: 'https://m.youtube.com/@omphotographystudio.official?fbclid=PAZnRzaAODu_NleHRuA2FlbQIxMQBzcnRjBmFwcF9pZA8xMjQwMjQ1NzQyODc0MTQAAac9p8kszjJx8y0vAuXY93OJy0jVchfefxxybdYoADD-1rke0ziUeEv6WUcqAQ_aem_4oboO1MZffI7ucoZx3GI4A',
+    Icon: YouTubeLogo,
+  },
+  {
+    name: 'Google Maps',
+    href: 'https://www.google.com/search?client=ms-android-xiaomi-rvo2b&sca_esv=598771579&sxsrf=ACQVn0-D-HT2u5mkksMuOOz7zgfWYIi8iA:1705402659306&q=om+photography+studio+umaria&ludocid=15290579333970816527&ibp=gwp;0,7&lsig=AB86z5WoWqUIwEp0XlGIRlX2IOa7&kgs=9f3f4c0e2129f922&shndl=-1&shem=lcsnce,lsp&source=sh/x/loc/act/m1/2&fbclid=PARlRTSAODu9tleHRuA2FlbQIxMQBzcnRjBmFwcF9pZA8xMjQwMjQ1NzQyODc0MTQAAafMKLMGpgkVXFGnHl9WDfB8Hsbk8gj1Cx7fNUL8ViaIB6PjBW8rcjryHSnYxA_aem_9mav3X1IKAYqLf86BLoKSQ#lpg=cid:CgIgAQ%3D%3D',
+    Icon: GoogleMapsLogo,
+  },
+  {
+    name: 'Gmail',
+    href: 'mailto:om.photography.2003@gmail.com',
+    Icon: GmailLogo,
+  },
+  {
+    name: 'Playbook',
+    href: 'https://www.playbook.com/s/om-photography-studio/qaRvyLkianwVsDc7af7s9beB?fbclid=PAZnRzaAODvBZleHRuA2FlbQIxMQBzcnRjBmFwcF9pZA8xMjQwMjQ1NzQyODc0MTQAAadt_floTsP79qOiPtl_cqlNNvQjJ9FB1z4e0hreXr38Ha4nie0xD-bFL2QsrA_aem_536eCA57LsptfeKiZ_AtvQ',
+    Icon: PlaybookLogo,
+  },
+];
 
 interface SearchEntry {
   id: string;
@@ -58,6 +106,29 @@ export const FrameNestHeader: React.FC = () => {
   const [openDropdown, setOpenDropdown] = useState<'shop' | null>(null);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [mobileMenuOpen]);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
 
   const navRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -147,8 +218,8 @@ export const FrameNestHeader: React.FC = () => {
             <Link
               href="/"
               className={`${navLinkBase} ${pathname === '/'
-                  ? 'text-[#183B2B] font-semibold after:content-[""] after:absolute after:-bottom-0.5 after:left-0 after:right-0 after:h-[2px] after:bg-[#183B2B] after:rounded-full'
-                  : 'text-[#20231F] hover:text-[#183B2B]'
+                ? 'text-[#183B2B] font-semibold after:content-[""] after:absolute after:-bottom-0.5 after:left-0 after:right-0 after:h-[2px] after:bg-[#183B2B] after:rounded-full'
+                : 'text-[#20231F] hover:text-[#183B2B]'
                 }`}
             >
               Home
@@ -160,8 +231,8 @@ export const FrameNestHeader: React.FC = () => {
                 type="button"
                 onClick={() => setOpenDropdown((p) => (p === 'shop' ? null : 'shop'))}
                 className={`${navLinkBase} ${pathname.startsWith('/collections')
-                    ? 'text-[#183B2B] font-semibold'
-                    : 'text-[#20231F] hover:text-[#183B2B]'
+                  ? 'text-[#183B2B] font-semibold'
+                  : 'text-[#20231F] hover:text-[#183B2B]'
                   }`}
               >
                 <span>Shop</span>
@@ -219,8 +290,8 @@ export const FrameNestHeader: React.FC = () => {
             <Link
               href="/custom-frames"
               className={`${navLinkBase} ${pathname.startsWith('/custom-frames')
-                  ? 'text-[#183B2B] font-semibold'
-                  : 'text-[#20231F] hover:text-[#183B2B]'
+                ? 'text-[#183B2B] font-semibold'
+                : 'text-[#20231F] hover:text-[#183B2B]'
                 }`}
             >
               Customize
@@ -229,8 +300,8 @@ export const FrameNestHeader: React.FC = () => {
             <Link
               href="/about"
               className={`${navLinkBase} ${pathname.startsWith('/about')
-                  ? 'text-[#183B2B] font-semibold'
-                  : 'text-[#20231F] hover:text-[#183B2B]'
+                ? 'text-[#183B2B] font-semibold'
+                : 'text-[#20231F] hover:text-[#183B2B]'
                 }`}
             >
               About
@@ -239,8 +310,8 @@ export const FrameNestHeader: React.FC = () => {
             <Link
               href="/contact"
               className={`${navLinkBase} ${pathname.startsWith('/contact')
-                  ? 'text-[#183B2B] font-semibold'
-                  : 'text-[#20231F] hover:text-[#183B2B]'
+                ? 'text-[#183B2B] font-semibold'
+                : 'text-[#20231F] hover:text-[#183B2B]'
                 }`}
             >
               Contact
@@ -465,47 +536,200 @@ export const FrameNestHeader: React.FC = () => {
           </div>
         </div>
 
-        {/* Mobile Drawer */}
-        {mobileMenuOpen && (
-          <div className="lg:hidden bg-white border-t border-[#E6E1D8] px-4 py-4 space-y-4">
-            <form onSubmit={handleSearch} className="relative">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search frames..."
-                className="w-full h-10 pl-4 pr-10 text-xs bg-[#F5F2EC] rounded-full outline-none"
+        {/* Mobile Full-Height Slide-In Sidebar (rendered via Portal) */}
+        {isMounted &&
+          createPortal(
+            <div
+              className={`lg:hidden fixed inset-0 z-[140] transition-opacity duration-300 ${mobileMenuOpen
+                  ? 'opacity-100 pointer-events-auto'
+                  : 'opacity-0 pointer-events-none'
+                }`}
+              aria-hidden={!mobileMenuOpen}
+            >
+              {/* Darkened Backdrop */}
+              <div
+                onClick={() => setMobileMenuOpen(false)}
+                className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
               />
-              <button
-                type="submit"
-                aria-label="Search"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#183B2B]"
+
+              {/* Full-Height Sidebar Drawer (60% width, slides from right) */}
+              <aside
+                className={`absolute inset-y-0 right-0 w-[60vw] min-w-[220px] max-w-[300px] h-[100dvh] bg-white shadow-2xl flex flex-col transition-transform duration-300 ease-out ${mobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
+                  }`}
+                role="dialog"
+                aria-modal="true"
+                aria-label="Mobile navigation menu"
               >
-                <Search className="w-4 h-4" />
-              </button>
-            </form>
-            <div className="grid grid-cols-2 gap-2 text-sm font-medium">
-              {[
-                { label: 'Home', href: '/' },
-                { label: 'Shop', href: '/collections' },
-                { label: 'Customize', href: '/custom-frames' },
-                { label: 'About', href: '/about' },
-                { label: 'Contact', href: '/contact' },
-                { label: 'Account', href: '/account' },
-                { label: `Wishlist (${wishlist.length})`, href: '/account?tab=wishlist' },
-              ].map((link) => (
-                <Link
-                  key={link.label}
-                  href={link.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="px-3 py-2 rounded-xl bg-[#FAF7F2] text-[#20231F] hover:bg-[#E8F0DB] hover:text-[#183B2B]"
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
+                {/* 1. Top: Logo & Name + Close Button */}
+                <div className="px-3 py-3 bg-[#FAF7F2] border-b border-[#E6E1D8] flex items-center justify-between gap-2 shrink-0">
+                  <Link
+                    href="/"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="min-w-0 shrink"
+                  >
+                    <FrameNestLogo variant="dark" compact />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setMobileMenuOpen(false)}
+                    aria-label="Close navigation menu"
+                    className="w-7 h-7 rounded-full bg-white border border-[#E6E1D8] text-[#183B2B] hover:bg-[#E8F0DB] flex items-center justify-center shrink-0 transition-colors"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {/* 2. Scrollable Middle: Search + Direct Navlinks */}
+                <div className="flex-1 overflow-y-auto px-3 py-3.5 space-y-3">
+                  {/* Search Input */}
+                  <form onSubmit={handleSearch} className="relative">
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search..."
+                      className="w-full h-9 pl-3 pr-8 text-xs bg-[#F5F2EC] focus:bg-white border border-transparent focus:border-[#315B3C]/40 rounded-full outline-none transition-all"
+                    />
+                    <button
+                      type="submit"
+                      aria-label="Search"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#183B2B]"
+                    >
+                      <Search className="w-3.5 h-3.5" />
+                    </button>
+                  </form>
+
+                  {/* Direct Navlinks (no dropdowns) */}
+                  <nav className="space-y-1" aria-label="Sidebar links">
+                    {[
+                      { label: 'Home', href: '/', icon: Home, active: pathname === '/' },
+                      {
+                        label: 'Shop',
+                        href: '/collections',
+                        icon: ShoppingBag,
+                        active: pathname.startsWith('/collections'),
+                      },
+                      {
+                        label: 'Categories',
+                        href: '/collections',
+                        icon: Grid,
+                        active: false,
+                      },
+                      {
+                        label: 'Customize',
+                        href: '/custom-frames',
+                        icon: Sparkles,
+                        active: pathname.startsWith('/custom-frames'),
+                      },
+                      {
+                        label: 'About',
+                        href: '/about',
+                        icon: Info,
+                        active: pathname.startsWith('/about'),
+                      },
+                      {
+                        label: 'Contact',
+                        href: '/contact',
+                        icon: Phone,
+                        active: pathname.startsWith('/contact'),
+                      },
+                    ].map((link) => {
+                      const LinkIcon = link.icon;
+                      return (
+                        <Link
+                          key={link.label}
+                          href={link.href}
+                          onClick={() => setMobileMenuOpen(false)}
+                          className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-semibold transition-colors ${link.active
+                              ? 'bg-[#183B2B] text-white'
+                              : 'text-[#20231F] hover:bg-[#E8F0DB]/70'
+                            }`}
+                        >
+                          <LinkIcon className="w-4 h-4 shrink-0" />
+                          <span className="truncate">{link.label}</span>
+                        </Link>
+                      );
+                    })}
+                  </nav>
+                </div>
+
+                {/* 3. Compact Profile Row + Single Logout Button */}
+                <div className="px-3 py-2.5 border-t border-[#EFEAE2] bg-white shrink-0 space-y-2">
+                  {isAuthenticated && user ? (
+                    <>
+                      <Link
+                        href="/account"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-2 py-1.5 rounded-xl bg-[#FAF7F2] hover:bg-[#E8F0DB]/70 border border-[#EAE4DA] transition-colors"
+                      >
+                        <UserAvatar
+                          src={user.avatar}
+                          name={user.name}
+                          email={user.email}
+                          className="w-8 h-8 rounded-full bg-[#183B2B] text-white shrink-0"
+                          textClassName="font-bold text-xs text-white"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[12px] font-bold text-[#183B2B] truncate leading-tight">
+                            {user.name}
+                          </p>
+                          <p className="text-[10px] text-[#6E6A63] truncate leading-tight">
+                            View Profile
+                          </p>
+                        </div>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setMobileMenuOpen(false);
+                          await logout();
+                        }}
+                        className="w-full h-8 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 text-[11.5px] font-bold flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        <span>Logout</span>
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        openLoginModal('login');
+                      }}
+                      className="w-full h-9 rounded-xl bg-[#183B2B] hover:bg-[#122D21] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <User className="w-3.5 h-3.5" />
+                      <span>Sign In</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* 4. Bottom: Compact Real Social Icons fitting 60% width */}
+                <div className="px-2.5 py-2.5 bg-[#FAF7F2] border-t border-[#E6E1D8] shrink-0">
+                  <div className="flex items-center justify-between gap-1">
+                    {MOBILE_SOCIAL_LINKS.map((soc) => {
+                      const Logo = soc.Icon;
+                      return (
+                        <a
+                          key={soc.name}
+                          href={soc.href}
+                          target={soc.href.startsWith('http') ? '_blank' : undefined}
+                          rel={soc.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                          aria-label={soc.name}
+                          title={soc.name}
+                          className="w-7 h-7 rounded-lg bg-white border border-[#E6E1D8] hover:border-[#183B2B]/40 flex items-center justify-center shadow-sm shrink-0 transition-transform active:scale-95"
+                        >
+                          <Logo className="w-4 h-4" />
+                        </a>
+                      );
+                    })}
+                  </div>
+                </div>
+              </aside>
+            </div>,
+            document.body
+          )}
       </header>
     </div>
   );

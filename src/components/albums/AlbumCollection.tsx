@@ -41,18 +41,18 @@ const ALBUM_CATEGORIES: AlbumCategoryItem[] = [
 
 export const AlbumCollection: React.FC = () => {
   return (
-    <div className="bg-[#FAF8F4] border-x border-[#E6E1D8] px-4 sm:px-7 lg:px-10 py-6 sm:py-7">
+    <div className="bg-[#FAF8F4] border-x-0 sm:border-x border-[#E6E1D8] px-4 sm:px-7 lg:px-10 py-6 sm:py-7">
       {/* Centered Heading with horizontal divider lines spanning full width */}
-      <div className="flex items-center justify-center gap-4 mb-5">
+      <div className="flex items-center justify-center gap-3 sm:gap-4 mb-4 sm:mb-5">
         <span className="flex-1 h-[1px] bg-[#E2DDD3]" />
-        <h3 className="font-heading text-base sm:text-lg font-bold text-[#20231F] tracking-tight whitespace-nowrap">
+        <h3 className="font-heading text-[15px] sm:text-lg font-bold text-[#20231F] tracking-tight whitespace-nowrap">
           Our Photo Album Collection
         </h3>
         <span className="flex-1 h-[1px] bg-[#E2DDD3]" />
       </div>
 
       {/* Full-width balanced 4-col row */}
-      <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
+      <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
         {ALBUM_CATEGORIES.map((item) => (
           <AlbumCategoryCard key={item.id} item={item} />
         ))}

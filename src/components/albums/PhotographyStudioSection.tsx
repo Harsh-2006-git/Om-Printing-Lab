@@ -19,7 +19,7 @@ export const PhotographyStudioSection: React.FC = () => {
   return (
     <div
       id="our-studio"
-      className="scroll-mt-20 relative w-full bg-[#183B2B] text-white rounded-b-3xl border border-t-0 border-[#122D21] overflow-hidden"
+      className="scroll-mt-20 relative w-full bg-[#183B2B] text-white rounded-none sm:rounded-b-3xl border-y sm:border border-t-0 border-[#122D21] overflow-hidden"
     >
       <a
         href={STUDIO_URL}

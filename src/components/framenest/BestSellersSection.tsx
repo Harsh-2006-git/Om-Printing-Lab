@@ -86,7 +86,7 @@ export const BestSellersSection: React.FC = () => {
         x.popularity;
       return score(b) - score(a);
     });
-    return ranked.slice(0, 5).map((p) => ({
+    return ranked.slice(0, 6).map((p) => ({
       id: p.id,
       name: p.name,
       price: p.price,
@@ -132,9 +132,14 @@ export const BestSellersSection: React.FC = () => {
 
       {/* 5-col desktop, 2-col mobile */}
       {isLoading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="bg-white rounded-2xl border border-[#EFEAE2] overflow-hidden animate-pulse">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div
+              key={i}
+              className={`bg-white rounded-2xl border border-[#EFEAE2] overflow-hidden animate-pulse ${
+                i === 5 ? 'lg:hidden' : ''
+              }`}
+            >
               <div className="aspect-square bg-[#F1EDE4]" />
               <div className="p-3.5 space-y-2">
                 <div className="h-3.5 bg-[#EDE8DE] rounded w-3/4" />
@@ -145,15 +150,17 @@ export const BestSellersSection: React.FC = () => {
           ))}
         </div>
       ) : (
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4">
-        {liveBestSellers.map((item) => {
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-4">
+        {liveBestSellers.map((item, idx) => {
           const isWished = wishlist.includes(item.id);
           const cartItem = getProductCartItem(item.id);
           const cartQty = getProductQuantity(item.id);
           return (
             <div
               key={item.id}
-              className="group bg-white rounded-2xl border border-[#EFEAE2] shadow-soft hover:shadow-card overflow-hidden flex flex-col transition-all duration-300"
+              className={`group bg-white rounded-2xl border border-[#EFEAE2] shadow-soft hover:shadow-card overflow-hidden flex flex-col transition-all duration-300 ${
+                idx === 5 ? 'lg:hidden' : ''
+              }`}
             >
               {/* Product Image */}
               <div className="relative aspect-square bg-[#F5F2EC] overflow-hidden">
@@ -169,7 +176,7 @@ export const BestSellersSection: React.FC = () => {
                 {/* Badge */}
                 {item.badge && (
                   <span
-                    className={`absolute top-2.5 left-2.5 px-2.5 py-1 rounded-md text-[10px] font-bold tracking-wide shadow-sm ${
+                    className={`absolute top-2 left-2 sm:top-2.5 sm:left-2.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md text-[9.5px] sm:text-[10px] font-bold tracking-wide shadow-sm ${
                       item.badgeStyle === 'green'
                         ? 'bg-[#183B2B] text-white'
                         : 'bg-[#E9A52D] text-white'
@@ -184,12 +191,12 @@ export const BestSellersSection: React.FC = () => {
                   type="button"
                   onClick={() => toggleWishlist(item.id)}
                   aria-label={isWished ? 'Remove from wishlist' : 'Add to wishlist'}
-                  className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 hover:bg-white flex items-center justify-center shadow-sm transition-all ${
+                  className={`absolute top-2 right-2 sm:top-2.5 sm:right-2.5 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/95 hover:bg-white flex items-center justify-center shadow-sm transition-all ${
                     isWished ? 'opacity-100' : 'opacity-90 sm:opacity-0 sm:group-hover:opacity-100'
                   }`}
                 >
                   <Heart
-                    className={`w-4 h-4 transition-colors ${
+                    className={`w-3.5 h-3.5 sm:w-4 sm:h-4 transition-colors ${
                       isWished ? 'fill-red-500 text-red-500' : 'text-[#20231F]'
                     }`}
                   />
@@ -197,42 +204,45 @@ export const BestSellersSection: React.FC = () => {
               </div>
 
               {/* Card Body */}
-              <div className="p-3.5 flex flex-col flex-1 justify-between">
+              <div className="p-2.5 sm:p-3.5 flex flex-col flex-1 justify-between">
                 <div>
-                  <h3 className="text-[13px] font-semibold text-[#20231F] leading-snug line-clamp-1 group-hover:text-[#183B2B] transition-colors">
+                  <h3 className="text-[12.5px] sm:text-[13px] font-semibold text-[#20231F] leading-snug line-clamp-2 min-h-[2.45em] group-hover:text-[#183B2B] transition-colors">
                     <Link href={`/product/${item.id}`}>{item.name}</Link>
                   </h3>
-                  <div className="flex items-baseline gap-1.5 mt-1 flex-wrap">
-                    <span className="text-sm sm:text-[15px] font-bold text-[#20231F]">
+                  <div className="flex items-baseline gap-1 sm:gap-1.5 mt-1 flex-wrap">
+                    <span className="text-[13.5px] sm:text-[15px] font-bold text-[#20231F]">
                       ₹{item.price.toLocaleString('en-IN')}
                     </span>
-                    <span className="text-[11px] text-[#8E8A82] line-through">
+                    <span className="text-[10px] sm:text-[11px] text-[#8E8A82] line-through">
                       ₹{item.originalPrice.toLocaleString('en-IN')}
                     </span>
-                    <span className="text-[10.5px] font-semibold text-[#315B3C]">
-                      {item.discount}
-                    </span>
+                    {item.discount && (
+                      <span className="text-[9.5px] sm:text-[10.5px] font-semibold text-[#315B3C] whitespace-nowrap">
+                        {item.discount}
+                      </span>
+                    )}
                   </div>
                 </div>
 
                 {cartQty > 0 && cartItem ? (
-                  <div className="mt-3 w-full h-9 rounded-lg bg-[#E8F0DB] border border-[#183B2B] flex items-center justify-between overflow-hidden">
+                  <div className="mt-2.5 sm:mt-3 w-full h-8 sm:h-9 rounded-lg bg-[#E8F0DB] border border-[#183B2B] flex items-center justify-between overflow-hidden">
                     <button
                       type="button"
                       onClick={() => updateQuantity(cartItem.cartItemId, cartItem.quantity - 1)}
                       aria-label={`Decrease quantity of ${item.name}`}
-                      className="w-10 h-full flex items-center justify-center bg-[#183B2B] hover:bg-[#122D21] text-white transition-colors"
+                      className="w-9 sm:w-10 h-full shrink-0 flex items-center justify-center bg-[#183B2B] hover:bg-[#122D21] text-white transition-colors"
                     >
                       <Minus className="w-3.5 h-3.5" />
                     </button>
-                    <span className="text-xs font-extrabold text-[#183B2B]">
-                      {cartQty} in cart
+                    <span className="text-[11.5px] sm:text-xs font-extrabold text-[#183B2B] whitespace-nowrap px-1">
+                      <span className="sm:hidden">{cartQty}</span>
+                      <span className="hidden sm:inline">{cartQty} in cart</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => updateQuantity(cartItem.cartItemId, cartItem.quantity + 1)}
                       aria-label={`Increase quantity of ${item.name}`}
-                      className="w-10 h-full flex items-center justify-center bg-[#183B2B] hover:bg-[#122D21] text-white transition-colors"
+                      className="w-9 sm:w-10 h-full shrink-0 flex items-center justify-center bg-[#183B2B] hover:bg-[#122D21] text-white transition-colors"
                     >
                       <Plus className="w-3.5 h-3.5" />
                     </button>
@@ -241,9 +251,9 @@ export const BestSellersSection: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleAdd(item)}
-                    className="mt-3 w-full h-9 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 bg-[#183B2B] hover:bg-[#122D21] text-white transition-all active:scale-[0.98]"
+                    className="mt-2.5 sm:mt-3 w-full h-8 sm:h-9 rounded-lg text-[11.5px] sm:text-xs font-semibold flex items-center justify-center gap-1.5 bg-[#183B2B] hover:bg-[#122D21] text-white transition-all active:scale-[0.98] whitespace-nowrap"
                   >
-                    <ShoppingCart className="w-3.5 h-3.5" />
+                    <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
                     <span>Add to Cart</span>
                   </button>
                 )}

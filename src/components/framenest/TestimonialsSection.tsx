@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Star, ChevronLeft, ChevronRight, BadgeCheck } from 'lucide-react';
 import { TESTIMONIALS } from '@/data/testimonials';
@@ -15,14 +15,102 @@ function getInitials(name: string): string {
 }
 
 export const TestimonialsSection: React.FC = () => {
-  const [offset, setOffset] = useState(0);
-  const total = TESTIMONIALS.length;
-  const visible = [0, 1, 2].map((i) => TESTIMONIALS[(offset + i) % total]);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const pausedRef = useRef(false);
+  const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dragRef = useRef({ active: false, startX: 0, startScroll: 0 });
+
+  // Doubled list creates an invisible seamless horizontal loop
+  const loopedTestimonials = [...TESTIMONIALS, ...TESTIMONIALS];
+
+  const pauseTemporarily = (ms = 1800) => {
+    pausedRef.current = true;
+    if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    resumeTimerRef.current = setTimeout(() => {
+      pausedRef.current = false;
+    }, ms);
+  };
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    let rafId = 0;
+    const speed = 0.55; // smooth readable speed (px per frame)
+
+    const step = () => {
+      if (el && !pausedRef.current && !dragRef.current.active) {
+        el.scrollLeft += speed;
+        const half = el.scrollWidth / 2;
+        if (half > 0 && el.scrollLeft >= half) {
+          el.scrollLeft -= half;
+        }
+      }
+      rafId = requestAnimationFrame(step);
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    };
+  }, []);
+
+  const handleManualScroll = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const half = el.scrollWidth / 2;
+    if (half <= 0) return;
+    // Keep manual backward/forward scroll looping seamlessly too
+    if (el.scrollLeft >= half) {
+      el.scrollLeft -= half;
+    }
+  };
+
+  const scrollByCards = (dir: 'left' | 'right') => {
+    const el = scrollRef.current;
+    if (!el) return;
+    pauseTemporarily(2500);
+    const amount = Math.max(290, el.clientWidth * 0.72);
+    if (dir === 'left' && el.scrollLeft <= 10) {
+      el.scrollLeft = el.scrollWidth / 2;
+    }
+    el.scrollBy({ left: dir === 'left' ? -amount : amount, behavior: 'smooth' });
+  };
+
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    dragRef.current = {
+      active: true,
+      startX: e.pageX - el.offsetLeft,
+      startScroll: el.scrollLeft,
+    };
+    pausedRef.current = true;
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!dragRef.current.active || !scrollRef.current) return;
+    e.preventDefault();
+    const x = e.pageX - scrollRef.current.offsetLeft;
+    scrollRef.current.scrollLeft = dragRef.current.startScroll - (x - dragRef.current.startX);
+  };
+
+  const endMouseDrag = () => {
+    if (!dragRef.current.active) return;
+    dragRef.current.active = false;
+    pauseTemporarily(1500);
+  };
 
   return (
-    <section className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+    <section className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pb-10 sm:pb-12">
       {/* Header */}
-      <div className="flex items-center justify-between gap-4 mb-5">
+      <div className="flex items-center justify-between gap-4 mb-4 sm:mb-5">
         <h2 className="font-heading text-xl sm:text-2xl font-bold text-[#20231F] tracking-tight">
           What Our <span className="text-[#315B3C]">Customers Say</span>
         </h2>
@@ -30,39 +118,58 @@ export const TestimonialsSection: React.FC = () => {
           href="/product/premium-wooden-frame"
           className="inline-flex items-center gap-1 text-xs font-semibold text-[#20231F] hover:text-[#183B2B] transition-colors whitespace-nowrap"
         >
-          <span>Read More Reviews</span>
+          <span className="sm:hidden">More Reviews</span>
+          <span className="hidden sm:inline">Read More Reviews</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>
 
-      {/* Cards with Side Carousel Controls */}
+      {/* Horizontal Auto-Scrolling + Swipe/Drag Track */}
       <div className="relative">
         <button
           type="button"
-          onClick={() => setOffset((p) => (p - 1 + total) % total)}
+          onClick={() => scrollByCards('left')}
           aria-label="Previous review"
-          className="hidden md:flex absolute -left-4 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white border border-[#E6E1D8] hover:border-[#183B2B] text-[#183B2B] items-center justify-center shadow-soft transition-all"
+          className="hidden md:flex absolute -left-4 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white border border-[#E6E1D8] hover:border-[#183B2B] hover:bg-[#183B2B] hover:text-white text-[#183B2B] items-center justify-center shadow-soft transition-all"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {visible.map((t) => (
+        <div
+          ref={scrollRef}
+          onScroll={handleManualScroll}
+          onMouseEnter={() => {
+            pausedRef.current = true;
+          }}
+          onMouseLeave={() => {
+            dragRef.current.active = false;
+            pausedRef.current = false;
+          }}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={endMouseDrag}
+          onTouchStart={() => {
+            pausedRef.current = true;
+          }}
+          onTouchEnd={() => pauseTemporarily(2000)}
+          className="flex gap-3.5 sm:gap-5 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 py-1.5 cursor-grab active:cursor-grabbing select-none"
+        >
+          {loopedTestimonials.map((t, idx) => (
             <div
-              key={t.id}
-              className="relative bg-white rounded-2xl border border-[#EFEAE2] shadow-soft p-5 sm:p-6 flex flex-col justify-between gap-4"
+              key={`${t.id}-${idx}`}
+              className="relative shrink-0 w-[82vw] max-w-[320px] sm:w-[340px] lg:w-[400px] lg:max-w-none bg-white rounded-2xl border border-[#EFEAE2] shadow-soft p-4 sm:p-6 flex flex-col justify-between gap-4"
             >
-              <div className="space-y-3">
+              <div className="space-y-2.5 sm:space-y-3">
                 <div className="flex items-center gap-0.5">
-                  {Array.from({ length: t.rating }).map((_, idx) => (
+                  {Array.from({ length: t.rating }).map((_, starIdx) => (
                     <Star
-                      key={idx}
+                      key={starIdx}
                       className="w-3.5 h-3.5 fill-[#E9A52D] text-[#E9A52D]"
                     />
                   ))}
                 </div>
 
-                <p className="text-[13px] text-[#3F423C] leading-relaxed">
+                <p className="text-[12.5px] sm:text-[13px] text-[#3F423C] leading-relaxed">
                   &ldquo;{t.review}&rdquo;
                 </p>
               </div>
@@ -88,7 +195,7 @@ export const TestimonialsSection: React.FC = () => {
               </div>
 
               <span
-                className="absolute top-4 right-5 font-serif text-4xl leading-none text-[#DAE5CB] select-none"
+                className="absolute top-3.5 right-4 font-serif text-4xl leading-none text-[#DAE5CB] select-none pointer-events-none"
                 aria-hidden="true"
               >
                 &ldquo;
@@ -99,9 +206,9 @@ export const TestimonialsSection: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => setOffset((p) => (p + 1) % total)}
+          onClick={() => scrollByCards('right')}
           aria-label="Next review"
-          className="hidden md:flex absolute -right-4 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white border border-[#E6E1D8] hover:border-[#183B2B] text-[#183B2B] items-center justify-center shadow-soft transition-all"
+          className="hidden md:flex absolute -right-4 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white border border-[#E6E1D8] hover:border-[#183B2B] hover:bg-[#183B2B] hover:text-white text-[#183B2B] items-center justify-center shadow-soft transition-all"
         >
           <ChevronRight className="w-4 h-4" />
         </button>

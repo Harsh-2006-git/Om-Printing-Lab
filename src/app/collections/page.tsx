@@ -551,8 +551,9 @@ function CollectionsContent() {
                                 >
                                   <Minus className="w-3 h-3" />
                                 </button>
-                                <span className="text-[11px] font-extrabold text-[#183B2B]">
-                                  {cartQty} in cart
+                                <span className="text-[11px] font-extrabold text-[#183B2B] whitespace-nowrap px-1">
+                                  <span className="sm:hidden">{cartQty}</span>
+                                  <span className="hidden sm:inline">{cartQty} in cart</span>
                                 </span>
                                 <button
                                   type="button"
