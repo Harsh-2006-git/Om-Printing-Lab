@@ -21,7 +21,7 @@ export const CATEGORIES: CategoryItem[] = [
     name: 'Acrylic Frames',
     slug: 'minimalist',
     href: '/collections?category=minimalist',
-    image: 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=600&q=80',
+    image: '/images/framenest/prod-acrylic.jpg',
     description: 'Crystal-clear modern floating frames',
   },
   {

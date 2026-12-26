@@ -131,10 +131,15 @@ export const FrameNestHeader: React.FC = () => {
   return (
     <div className="sticky top-0 z-50 w-full">
       <header className="w-full bg-white border-b border-[#E6E1D8] shadow-[0_1px_6px_rgba(24,59,43,0.04)]">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
-          {/* LEFT: Logo */}
+        <div className="max-w-[1380px] mx-auto px-3.5 sm:px-6 lg:px-8 h-[64px] sm:h-[72px] flex items-center justify-between gap-2 sm:gap-4">
+          {/* LEFT: Logo (compact on narrow mobile to prevent crowding) */}
           <Link href="/" className="shrink-0 hover:opacity-90 transition-opacity">
-            <FrameNestLogo variant="dark" />
+            <span className="sm:hidden block">
+              <FrameNestLogo variant="dark" compact />
+            </span>
+            <span className="hidden sm:block">
+              <FrameNestLogo variant="dark" />
+            </span>
           </Link>
 
           {/* CENTER: Navigation */}
@@ -243,7 +248,7 @@ export const FrameNestHeader: React.FC = () => {
           </nav>
 
           {/* RIGHT: Search + Actions */}
-          <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
             <div ref={searchRef} className="hidden md:block relative">
               <form onSubmit={handleSearch} className="flex items-center relative">
                 <input
@@ -332,32 +337,32 @@ export const FrameNestHeader: React.FC = () => {
             <Link
               href="/account?tab=wishlist"
               aria-label={`Wishlist (${wishlist.length})`}
-              className="relative p-2 rounded-full text-[#20231F] hover:bg-[#E8F0DB] hover:text-[#183B2B] transition-colors"
+              className="relative w-9 h-9 rounded-full text-[#20231F] hover:bg-[#E8F0DB] hover:text-[#183B2B] flex items-center justify-center shrink-0 transition-colors"
             >
-              <Heart className="w-[19px] h-[19px] stroke-[1.8]" />
+              <Heart className="w-[18px] h-[18px] sm:w-[19px] sm:h-[19px] stroke-[1.8]" />
               {wishlist.length > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E9A52D] text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
-                  {wishlist.length}
+                <span className="absolute top-0.5 right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#E9A52D] text-white text-[9px] font-extrabold leading-none flex items-center justify-center ring-[1.5px] ring-white shadow-sm">
+                  {wishlist.length > 99 ? '99+' : wishlist.length}
                 </span>
               )}
             </Link>
 
             {/* Account */}
-            <div ref={userMenuRef} className="relative">
+            <div ref={userMenuRef} className="relative shrink-0">
               {isAuthLoading ? (
-                <div className="w-8 h-8 rounded-full bg-[#F3EFE8] animate-pulse" />
+                <div className="w-9 h-9 rounded-full bg-[#F3EFE8] animate-pulse" />
               ) : isAuthenticated && user ? (
                 <button
                   type="button"
                   onClick={() => setShowUserMenu((p) => !p)}
                   aria-label="Account menu"
-                  className="flex items-center gap-1.5 p-1 rounded-full hover:bg-[#E8F0DB] transition-colors"
+                  className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-[#E8F0DB] transition-colors"
                 >
                   <UserAvatar
                     src={user.avatar}
                     name={user.name}
                     email={user.email}
-                    className="w-7 h-7 rounded-full bg-[#183B2B] text-white border border-[#315B3C]/30"
+                    className="w-7 h-7 rounded-full bg-[#183B2B] text-white ring-1 ring-[#315B3C]/25"
                     textClassName="font-bold text-xs text-white"
                   />
                 </button>
@@ -366,9 +371,9 @@ export const FrameNestHeader: React.FC = () => {
                   type="button"
                   onClick={() => openLoginModal('login')}
                   aria-label="Sign in"
-                  className="p-2 rounded-full text-[#20231F] hover:bg-[#E8F0DB] hover:text-[#183B2B] transition-colors"
+                  className="w-9 h-9 flex items-center justify-center rounded-full text-[#20231F] hover:bg-[#E8F0DB] hover:text-[#183B2B] transition-colors"
                 >
-                  <User className="w-[19px] h-[19px] stroke-[1.8]" />
+                  <User className="w-[18px] h-[18px] sm:w-[19px] sm:h-[19px] stroke-[1.8]" />
                 </button>
               )}
 
@@ -440,11 +445,11 @@ export const FrameNestHeader: React.FC = () => {
               type="button"
               onClick={openCart}
               aria-label="Shopping Cart"
-              className="relative p-2 rounded-full text-[#20231F] hover:bg-[#E8F0DB] hover:text-[#183B2B] transition-colors"
+              className="relative w-9 h-9 rounded-full text-[#20231F] hover:bg-[#E8F0DB] hover:text-[#183B2B] flex items-center justify-center shrink-0 transition-colors"
             >
-              <ShoppingCart className="w-[19px] h-[19px] stroke-[1.8]" />
-              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#183B2B] text-white text-[10px] font-bold flex items-center justify-center">
-                {totalItemsCount}
+              <ShoppingCart className="w-[18px] h-[18px] sm:w-[19px] sm:h-[19px] stroke-[1.8]" />
+              <span className="absolute top-0.5 right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#183B2B] text-white text-[9px] font-extrabold leading-none flex items-center justify-center ring-[1.5px] ring-white shadow-sm">
+                {totalItemsCount > 99 ? '99+' : totalItemsCount}
               </span>
             </button>
 
@@ -453,7 +458,7 @@ export const FrameNestHeader: React.FC = () => {
               type="button"
               onClick={() => setMobileMenuOpen((p) => !p)}
               aria-label="Toggle menu"
-              className="lg:hidden p-2 rounded-full text-[#20231F] hover:bg-[#E8F0DB]"
+              className="lg:hidden w-9 h-9 rounded-full text-[#20231F] hover:bg-[#E8F0DB] flex items-center justify-center shrink-0 transition-colors"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>

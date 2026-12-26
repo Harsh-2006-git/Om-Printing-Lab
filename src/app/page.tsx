@@ -25,7 +25,7 @@ export default function HomePage() {
         <ScrollProgressBar />
 
         {/* Above-the-fold stage: fits Hero + Categories inside 1 screen on both mobile and desktop */}
-        <div className="w-full min-h-[calc(100svh-72px)] lg:h-[calc(100vh-72px)] lg:min-h-[560px] flex flex-col">
+        <div className="w-full h-[calc(100svh-64px)] min-h-[540px] max-h-[860px] lg:h-[calc(100vh-72px)] lg:min-h-[560px] lg:max-h-none flex flex-col overflow-hidden">
           <div className="flex-1 min-h-0 flex flex-col">
             <HeroSection />
           </div>

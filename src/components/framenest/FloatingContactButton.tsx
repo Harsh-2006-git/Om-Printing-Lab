@@ -55,7 +55,7 @@ export const FloatingContactButton: React.FC = () => {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Contact Us"
-        className="fixed left-3.5 sm:left-5 bottom-20 lg:bottom-5 z-40 group flex flex-col items-center gap-0.5 focus:outline-none print:hidden"
+        className="fixed left-3.5 bottom-4 sm:left-5 sm:bottom-5 z-40 group flex flex-col items-center gap-0.5 focus:outline-none print:hidden"
       >
         <span className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#0F766E] hover:bg-[#115E59] text-white shadow-[0_6px_16px_rgba(15,118,110,0.4)] flex items-center justify-center transition-transform duration-200 group-hover:scale-105 active:scale-95 ring-2 ring-white">
           <Phone className="w-[18px] h-[18px] sm:w-5 sm:h-5 text-white fill-white" />

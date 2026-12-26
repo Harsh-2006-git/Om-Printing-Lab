@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, ArrowRight, ImagePlus } from 'lucide-react';
 interface HeroSlide {
   badge: string;
   title: string;
+  mobileLines: [string, string];
   description: string;
   image: string;
   fullBleed?: boolean;
@@ -19,6 +20,7 @@ const SLIDES: HeroSlide[] = [
   {
     badge: 'Handcrafted Solid Timber',
     title: 'Timeless Wooden Frames Made to Last',
+    mobileLines: ['Timeless Wooden Frames', 'Made to Last'],
     description:
       'Archival printing and kiln-dried oak joinery delivered safely to your doorstep.',
     image: '/images/framenest/hero-main.jpg',
@@ -30,6 +32,7 @@ const SLIDES: HeroSlide[] = [
   {
     badge: 'Turn Your Memories Into Art',
     title: 'Beautiful Photo Frames for Every Moment',
+    mobileLines: ['Beautiful Photo Frames', 'for Every Moment'],
     description:
       'Shop premium frames or create custom ones with your favorite photos.',
     image: '/images/framenest/hero-slide-2.jpg',
@@ -41,6 +44,7 @@ const SLIDES: HeroSlide[] = [
   {
     badge: 'Tell Your Story Together',
     title: 'Curated Gallery Walls & Collage Sets',
+    mobileLines: ['Curated Gallery Walls &', 'Collage Sets'],
     description:
       'Arrange wedding, travel, and family snapshots into balanced wall layouts.',
     image: '/images/framenest/hero-slide-3.jpg',
@@ -52,6 +56,7 @@ const SLIDES: HeroSlide[] = [
   {
     badge: 'Custom Studio Online',
     title: 'Upload, Customize & Preview in Seconds',
+    mobileLines: ['Upload, Customize &', 'Preview in Seconds'],
     description:
       'Choose moulding color, mat border, and glass finish with instant preview.',
     image: '/images/framenest/hero-slide-4.jpg',
@@ -79,53 +84,56 @@ export const HeroSection: React.FC = () => {
       className="relative w-full flex-1 h-full flex flex-col overflow-hidden border-b border-[#E6E1D8] transition-colors duration-500"
       style={{ backgroundColor: slide.wallBg || '#EFE8DC' }}
     >
-      {/* ── MOBILE ONLY (< md): Stacked layout — 1. Bigger Text & Buttons, 2. Centered & Blended Image Carousel ── */}
-      <div className="md:hidden flex flex-col flex-1 w-full bg-[#EFE9DF]">
-        {/* 1. Heading, details & buttons */}
-        <div className="px-5 pt-6 pb-3 text-left relative z-10">
-          <span className="inline-block px-3.5 py-1 rounded-full border border-[#315B3C]/25 bg-white/90 text-[#183B2B] text-[11.5px] font-semibold tracking-wide mb-3">
+      {/* ── MOBILE ONLY (< md): Stacked layout — fits completely with Categories inside 1 viewport ── */}
+      <div className="md:hidden flex flex-col flex-1 min-h-0 w-full bg-[#EFE9DF] overflow-hidden">
+        {/* 1. Heading (fixed 2 lines), details & 2 CTA buttons in 1 row */}
+        <div className="px-4 pt-3 pb-2 text-left relative z-10 shrink-0">
+          <span className="inline-block px-3 py-0.5 rounded-full border border-[#315B3C]/25 bg-white/90 text-[#183B2B] text-[10.5px] font-semibold tracking-wide mb-1.5">
             {slide.badge}
           </span>
 
-          <h1 className="font-heading text-[32px] leading-[1.1] font-bold text-[#183B2B] tracking-tight mb-2.5 text-balance max-w-[350px]">
-            {slide.title}
+          <h1 className="font-heading text-[24px] sm:text-[30px] leading-[1.16] font-bold text-[#183B2B] tracking-tight mb-3 w-full">
+            <span className="block whitespace-nowrap">{slide.mobileLines[0]}</span>
+            <span className="block whitespace-nowrap">{slide.mobileLines[1]}</span>
           </h1>
 
-          <p className="text-[14px] text-[#3F433B] leading-relaxed mb-4 font-medium max-w-[335px]">
+          <p className="text-[12px] sm:text-[13px] text-[#3F433B] leading-snug mb-3.5 font-medium line-clamp-2">
             {slide.description}
           </p>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="grid grid-cols-2 gap-2 w-full">
             <Link
               href={slide.primaryHref}
-              className="inline-flex items-center gap-2 bg-[#183B2B] hover:bg-[#122D21] text-white text-[13px] font-semibold px-5 py-2.5 rounded-full transition-all shadow-soft"
+              className="inline-flex items-center justify-center gap-1 bg-[#183B2B] hover:bg-[#122D21] text-white text-[11.5px] sm:text-[12.5px] font-semibold px-2.5 py-2 rounded-full transition-all shadow-soft whitespace-nowrap overflow-hidden"
             >
-              <span>{slide.primaryLabel}</span>
-              <ArrowRight className="w-4 h-4" />
+              <span className="truncate">
+                {slide.primaryLabel === 'Start Customizing' ? 'Customize Now' : slide.primaryLabel}
+              </span>
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
             </Link>
 
             {slide.primaryHref === '/custom-frames' ? (
               <Link
                 href="/collections"
-                className="inline-flex items-center gap-2 bg-white border border-[#183B2B]/35 text-[#183B2B] text-[13px] font-semibold px-4 py-2.5 rounded-full transition-all"
+                className="inline-flex items-center justify-center gap-1 bg-white border border-[#183B2B]/35 text-[#183B2B] text-[11.5px] sm:text-[12.5px] font-semibold px-2.5 py-2 rounded-full transition-all whitespace-nowrap overflow-hidden"
               >
-                <span>Shop Frames</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <span className="truncate">Shop Frames</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
               </Link>
             ) : (
               <Link
                 href="/custom-frames"
-                className="inline-flex items-center gap-2 bg-white border border-[#183B2B]/35 text-[#183B2B] text-[13px] font-semibold px-4 py-2.5 rounded-full transition-all"
+                className="inline-flex items-center justify-center gap-1 bg-white border border-[#183B2B]/35 text-[#183B2B] text-[11.5px] sm:text-[12.5px] font-semibold px-2.5 py-2 rounded-full transition-all whitespace-nowrap overflow-hidden"
               >
-                <ImagePlus className="w-4 h-4" />
-                <span>Customize Frame</span>
+                <ImagePlus className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Customize Frame</span>
               </Link>
             )}
           </div>
         </div>
 
-        {/* 2. Scrolling image banner — frame centered & top/bottom seamlessly blended into cream */}
-        <div className="relative flex-1 min-h-[265px] max-h-[420px] w-full overflow-hidden bg-[#EFE9DF]">
+        {/* 2. Scrolling image banner — auto-sizes to fill remaining viewport height cleanly */}
+        <div className="relative flex-1 min-h-0 w-full overflow-hidden bg-[#EFE9DF]">
           <img
             key={`${slide.image}-mobile`}
             src={slide.image}
@@ -136,32 +144,31 @@ export const HeroSection: React.FC = () => {
           {/* Seamless top blend from #EFE9DF text block into photo */}
           <div
             aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-[#EFE9DF] via-[#EFE9DF]/55 to-transparent pointer-events-none"
+            className="absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-[#EFE9DF] via-[#EFE9DF]/50 to-transparent pointer-events-none"
           />
 
           {/* Seamless bottom blend from photo into #FAF7F2 page background */}
           <div
             aria-hidden="true"
-            className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#FAF7F2] via-[#FAF7F2]/40 to-transparent pointer-events-none"
+            className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#FAF7F2] via-[#FAF7F2]/40 to-transparent pointer-events-none"
           />
 
           {/* Subtle left edge feather so frame sits naturally centered */}
           <div
             aria-hidden="true"
-            className="absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-[#EFE9DF]/45 to-transparent pointer-events-none"
+            className="absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-[#EFE9DF]/45 to-transparent pointer-events-none"
           />
 
           {/* Compact mobile pagination dots */}
-          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 bg-[#183B2B]/25 backdrop-blur-sm px-3 py-1.5 rounded-full">
+          <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 bg-[#183B2B]/25 backdrop-blur-sm px-2.5 py-1 rounded-full">
             {SLIDES.map((_, idx) => (
               <button
                 key={idx}
                 type="button"
                 onClick={() => setActive(idx)}
                 aria-label={`Go to slide ${idx + 1}`}
-                className={`h-1.5 rounded-full transition-all ${
-                  active === idx ? 'w-5 bg-[#183B2B]' : 'w-1.5 bg-white/80'
-                }`}
+                className={`h-1.5 rounded-full transition-all ${active === idx ? 'w-5 bg-[#183B2B]' : 'w-1.5 bg-white/80'
+                  }`}
               />
             ))}
           </div>
@@ -284,9 +291,8 @@ export const HeroSection: React.FC = () => {
               type="button"
               onClick={() => setActive(idx)}
               aria-label={`Go to slide ${idx + 1}`}
-              className={`h-2 rounded-full transition-all ${
-                active === idx ? 'w-5 bg-[#183B2B]' : 'w-2 bg-white/85 hover:bg-white'
-              }`}
+              className={`h-2 rounded-full transition-all ${active === idx ? 'w-5 bg-[#183B2B]' : 'w-2 bg-white/85 hover:bg-white'
+                }`}
             />
           ))}
         </div>
