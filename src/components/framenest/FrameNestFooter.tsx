@@ -53,7 +53,7 @@ export const FrameNestFooter: React.FC = () => {
       <div className="max-w-[1380px] mx-auto px-4 sm:px-8 lg:px-10 pt-7 sm:pt-8 pb-6 sm:pb-5">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6 lg:gap-6">
           {/* Column 1: Brand + Socials */}
-          <div className="lg:col-span-3 space-y-3.5 flex flex-col items-center text-center md:items-start md:text-left">
+          <div className="lg:col-span-3 space-y-3.5 flex flex-col items-start text-left">
             <Link href="/" className="inline-block">
               <FrameNestLogo variant="light" compact />
             </Link>
@@ -69,7 +69,7 @@ export const FrameNestFooter: React.FC = () => {
               <p className="text-[10px] font-bold uppercase tracking-widest text-[#9BB4A5] mb-2.5">
                 Connect Socially
               </p>
-              <div className="flex items-start justify-center md:justify-start gap-3">
+              <div className="flex items-start justify-start gap-3">
                 {[
                   { label: 'Instagram', href: INSTA_URL, Icon: InstagramLogo },
                   { label: 'Google', href: MAPS_URL, Icon: GoogleLogo },
@@ -150,11 +150,11 @@ export const FrameNestFooter: React.FC = () => {
           </div>
 
           {/* Column 4: Reach Our Studio (Compact Elevated Card Panel) */}
-          <div className="md:col-span-2 lg:col-span-5 text-center md:text-left">
+          <div className="md:col-span-2 lg:col-span-5 text-left">
             <h4 className="text-[11px] font-bold uppercase tracking-wider text-white mb-1.5">
               Reach Our Studio
             </h4>
-            <div className="w-6 h-[2px] bg-[#E9A52D] rounded-full mb-3.5 mx-auto md:mx-0" />
+            <div className="w-6 h-[2px] bg-[#E9A52D] rounded-full mb-3.5" />
 
             <div className="grid grid-cols-2 gap-2 text-left">
               {/* WhatsApp */}
@@ -242,7 +242,7 @@ export const FrameNestFooter: React.FC = () => {
             </div>
 
             {/* Studio Hours & Response Time Pill Strip */}
-            <div className="mt-2.5 flex flex-wrap items-center justify-center md:justify-start gap-2 text-[10.5px]">
+            <div className="mt-2.5 flex flex-wrap items-center justify-start gap-2 text-[10.5px]">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0F281C] border border-[#244E3B] text-[#C8D8CE]">
                 <Clock className="w-3 h-3 text-[#E9A52D]" />
                 <span>
@@ -260,7 +260,7 @@ export const FrameNestFooter: React.FC = () => {
         </div>
 
         {/* Bottom Copyright Bar */}
-        <div className="mt-6 pt-4 border-t border-[#244E3B] flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-[11px] text-[#9BB4A5]">
+        <div className="mt-6 pt-4 border-t border-[#244E3B] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-left text-[11px] text-[#9BB4A5]">
           <p className="leading-relaxed">
             © 2026 <strong className="text-white font-semibold">Om Frames</strong> · OM PHOTOGRAPHY. All rights reserved.
           </p>

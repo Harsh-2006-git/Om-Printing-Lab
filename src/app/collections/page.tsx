@@ -236,15 +236,15 @@ function CollectionsContent() {
     <div className="bg-[#FAF7F2] min-h-screen pb-14 text-[#20231F]">
       {/* Toast */}
       {toast && (
-        <div className="fixed bottom-6 right-6 z-[140] bg-[#183B2B] text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg flex items-center gap-2 border border-[#2C5B45]">
-          <CheckCircle2 className="w-4 h-4 text-[#4ADE80]" />
-          <span>{toast}</span>
+        <div className="fixed bottom-5 left-4 right-4 sm:left-auto sm:right-6 sm:bottom-6 z-[140] bg-[#183B2B] text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg flex items-center justify-center sm:justify-start gap-2 border border-[#2C5B45]">
+          <CheckCircle2 className="w-4 h-4 text-[#4ADE80] shrink-0" />
+          <span className="truncate">{toast}</span>
         </div>
       )}
 
-      <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pt-5">
+      <div className="max-w-[1380px] mx-auto px-3 sm:px-6 lg:px-8 pt-3.5 sm:pt-5">
         {/* Compact Search Results Banner */}
-        <div className="relative rounded-2xl overflow-hidden bg-[#E6ECD7] border border-[#D4DFBE] min-h-[120px] sm:min-h-[138px] flex items-center mb-6 shadow-soft">
+        <div className="relative rounded-2xl overflow-hidden bg-[#E6ECD7] border border-[#D4DFBE] min-h-0 sm:min-h-[138px] flex items-center mb-4 sm:mb-6 shadow-soft">
           <img
             src="/images/framenest/hero-slide-2.jpg"
             alt="Framed photo collection"
@@ -254,9 +254,9 @@ function CollectionsContent() {
             className="hidden sm:block absolute inset-y-0 left-0 w-[68%] bg-gradient-to-r from-[#E6ECD7] via-[#E6ECD7]/95 to-transparent"
             aria-hidden="true"
           />
-          <div className="relative z-10 w-full px-6 sm:px-8 py-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="relative z-10 w-full px-4 py-4 sm:px-8 sm:py-5 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
             <div>
-              <div className="text-[11px] font-medium text-[#4C5E48] mb-1 flex items-center gap-1.5">
+              <div className="text-[10.5px] sm:text-[11px] font-medium text-[#4C5E48] mb-0.5 sm:mb-1 flex items-center gap-1.5">
                 <Link href="/" className="hover:text-[#183B2B]">
                   Home
                 </Link>
@@ -267,10 +267,10 @@ function CollectionsContent() {
                 <span>/</span>
                 <span className="font-semibold text-[#183B2B]">Search Results</span>
               </div>
-              <h1 className="font-heading text-2xl sm:text-[32px] font-extrabold text-[#183B2B] leading-tight tracking-tight">
-                Search Results
+              <h1 className="font-heading text-[22px] sm:text-[32px] font-extrabold text-[#183B2B] leading-tight tracking-tight">
+                {searchQuery.trim() ? 'Search Results' : 'Shop All Frames'}
               </h1>
-              <p className="text-xs sm:text-sm text-[#3F4E3C] mt-0.5">
+              <p className="text-[11.5px] sm:text-sm text-[#3F4E3C] mt-0.5">
                 Find the perfect frame for your memories
               </p>
             </div>
@@ -323,8 +323,8 @@ function CollectionsContent() {
           {/* Right: Toolbar + Chips + Grid/List + Pagination */}
           <div className="flex-1 min-w-0 w-full">
             {/* Compact Toolbar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <p className="text-xs sm:text-[13px] text-[#4C4943]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 mb-3.5 sm:mb-4">
+              <p className="text-[11.5px] sm:text-[13px] text-[#4C4943]">
                 {filteredProducts.length === 0 ? (
                   'Showing 0 results'
                 ) : (
@@ -342,29 +342,29 @@ function CollectionsContent() {
                 </strong>
               </p>
 
-              <div className="flex items-center gap-2">
+              <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
                 {/* Mobile Filter Trigger */}
                 <button
                   type="button"
                   onClick={() => setMobileFiltersOpen(true)}
-                  className="lg:hidden h-9 px-3.5 rounded-lg bg-white border border-[#E6E1D8] text-xs font-bold text-[#183B2B] inline-flex items-center gap-1.5"
+                  className="lg:hidden h-10 sm:h-9 px-3.5 rounded-xl sm:rounded-lg bg-white border border-[#E6E1D8] hover:border-[#183B2B] text-xs font-bold text-[#183B2B] inline-flex items-center justify-center gap-1.5 shadow-sm sm:shadow-none"
                 >
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
-                  Filters
+                  <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                  <span>Filters</span>
                   {activeChips.length > 0 && (
-                    <span className="bg-[#183B2B] text-white text-[10px] px-1.5 py-0.5 rounded-full">
+                    <span className="bg-[#183B2B] text-white text-[10px] px-1.5 py-0.5 rounded-full leading-none">
                       {activeChips.length}
                     </span>
                   )}
                 </button>
 
                 {/* Sort Dropdown */}
-                <div className="h-9 px-3 rounded-lg bg-white border border-[#E6E1D8] inline-flex items-center gap-1.5 text-xs">
+                <div className="h-10 sm:h-9 px-3 rounded-xl sm:rounded-lg bg-white border border-[#E6E1D8] inline-flex items-center justify-center sm:justify-start gap-1.5 text-xs shadow-sm sm:shadow-none">
                   <span className="text-[#77736D] hidden sm:inline">Sort by:</span>
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as SortOption)}
-                    className="bg-transparent font-semibold text-[#20231F] outline-none cursor-pointer"
+                    className="bg-transparent font-semibold text-[#20231F] outline-none cursor-pointer w-full sm:w-auto"
                   >
                     <option value="popularity">Popularity</option>
                     <option value="featured">Featured</option>
@@ -405,15 +405,15 @@ function CollectionsContent() {
               </div>
             </div>
 
-            {/* Active Removable Filter Chips */}
+            {/* Active Removable Filter Chips (single horizontal scroll row on mobile) */}
             {activeChips.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 mb-4">
+              <div className="flex flex-nowrap sm:flex-wrap items-center gap-2 mb-3.5 sm:mb-4 overflow-x-auto no-scrollbar pb-0.5">
                 {activeChips.map((chip) => (
                   <button
                     key={chip.key}
                     type="button"
                     onClick={chip.remove}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E8F0DB] border border-[#D1DFBA] text-[#183B2B] text-[11px] font-semibold hover:bg-[#DCE7C9] transition-colors"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E8F0DB] border border-[#D1DFBA] text-[#183B2B] text-[11px] font-semibold hover:bg-[#DCE7C9] transition-colors shrink-0 whitespace-nowrap"
                   >
                     <span>{chip.label}</span>
                     <X className="w-3 h-3" />
@@ -422,7 +422,7 @@ function CollectionsContent() {
                 <button
                   type="button"
                   onClick={handleClearAll}
-                  className="text-[11px] font-semibold text-[#77736D] hover:text-[#183B2B] underline ml-1"
+                  className="text-[11px] font-semibold text-[#77736D] hover:text-[#183B2B] underline ml-1 shrink-0 whitespace-nowrap"
                 >
                   Clear all
                 </button>
@@ -464,8 +464,8 @@ function CollectionsContent() {
                 </button>
               </div>
             ) : viewMode === 'grid' ? (
-              /* GRID VIEW: 5 cols on xl desktop matching reference */
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3.5">
+              /* GRID VIEW: 2 cols mobile, 5 cols on xl desktop */
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-3.5">
                 {visibleProducts.map((p) => {
                   const discount = Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100);
                   const isWished = wishlist.includes(p.id);
@@ -514,26 +514,30 @@ function CollectionsContent() {
                         )}
                       </div>
 
-                      <div className="p-3 flex flex-col flex-1 justify-between">
+                      <div className="p-2.5 sm:p-3 flex flex-col flex-1 justify-between">
                         <div>
-                          <h3 className="text-[12.5px] font-semibold text-[#20231F] leading-snug line-clamp-1 group-hover:text-[#183B2B]">
+                          <h3 className="text-[12px] sm:text-[12.5px] font-semibold text-[#20231F] leading-snug line-clamp-2 min-h-[2.45em] group-hover:text-[#183B2B]">
                             <Link href={`/product/${p.id}`}>{p.name}</Link>
                           </h3>
-                          <div className="flex items-center gap-1 mt-1 text-[10.5px] text-[#5A5752]">
-                            <Star className="w-3 h-3 fill-[#E9A52D] text-[#E9A52D]" />
+                          <div className="flex items-center gap-1 mt-1 text-[10px] sm:text-[10.5px] text-[#5A5752]">
+                            <Star className="w-3 h-3 fill-[#E9A52D] text-[#E9A52D] shrink-0" />
                             <span className="font-semibold text-[#20231F]">{p.rating}</span>
                             <span>({p.reviewsLabel})</span>
                           </div>
-                          <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
-                            <span className="text-sm font-extrabold text-[#20231F]">
+                          <div className="flex items-center gap-1 sm:gap-1.5 mt-1.5 flex-wrap">
+                            <span className="text-[13.5px] sm:text-sm font-extrabold text-[#20231F]">
                               ₹{p.price.toLocaleString('en-IN')}
                             </span>
-                            <span className="text-[10.5px] text-[#8E8A82] line-through">
-                              ₹{p.originalPrice.toLocaleString('en-IN')}
-                            </span>
-                            <span className="text-[9.5px] font-bold text-[#183B2B] bg-[#E8F0DB] px-1.5 py-0.5 rounded">
-                              {discount}% OFF
-                            </span>
+                            {p.originalPrice > p.price && (
+                              <span className="text-[10px] sm:text-[10.5px] text-[#8E8A82] line-through">
+                                ₹{p.originalPrice.toLocaleString('en-IN')}
+                              </span>
+                            )}
+                            {discount > 0 && (
+                              <span className="text-[9px] sm:text-[9.5px] font-bold text-[#183B2B] bg-[#E8F0DB] px-1.5 py-0.5 rounded whitespace-nowrap">
+                                {discount}% OFF
+                              </span>
+                            )}
                           </div>
                         </div>
 
@@ -767,10 +771,10 @@ function CollectionsContent() {
       {mobileFiltersOpen && (
         <div className="fixed inset-0 z-[130] lg:hidden flex">
           <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/50 backdrop-blur-[2px] touch-none"
             onClick={() => setMobileFiltersOpen(false)}
           />
-          <div className="relative z-10 w-[85vw] max-w-[320px] bg-white h-full p-5 shadow-2xl">
+          <div className="relative z-10 w-[82vw] max-w-[320px] bg-white h-[100dvh] p-4 shadow-2xl overflow-y-auto overscroll-contain">
             <FilterSidebar
               filters={filters}
               products={catalogProducts}

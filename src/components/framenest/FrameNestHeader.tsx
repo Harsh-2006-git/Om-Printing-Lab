@@ -114,15 +114,49 @@ export const FrameNestHeader: React.FC = () => {
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const scrollY = window.scrollY;
+    const html = document.documentElement;
+    const body = document.body;
+
+    const prevHtmlOverflow = html.style.overflow;
+    const prevHtmlScrollBehavior = html.style.scrollBehavior;
+    const prevBodyOverflow = body.style.overflow;
+    const prevBodyPosition = body.style.position;
+    const prevBodyTop = body.style.top;
+    const prevBodyLeft = body.style.left;
+    const prevBodyRight = body.style.right;
+    const prevBodyWidth = body.style.width;
+    const prevBodyOverscroll = body.style.overscrollBehavior;
+
+    html.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
+    body.style.position = 'fixed';
+    body.style.top = `-${scrollY}px`;
+    body.style.left = '0';
+    body.style.right = '0';
+    body.style.width = '100%';
+    body.style.overscrollBehavior = 'none';
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setMobileMenuOpen(false);
     };
     window.addEventListener('keydown', onKey);
+
     return () => {
-      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKey);
+      html.style.scrollBehavior = 'auto';
+      html.style.overflow = prevHtmlOverflow;
+      body.style.overflow = prevBodyOverflow;
+      body.style.position = prevBodyPosition;
+      body.style.top = prevBodyTop;
+      body.style.left = prevBodyLeft;
+      body.style.right = prevBodyRight;
+      body.style.width = prevBodyWidth;
+      body.style.overscrollBehavior = prevBodyOverscroll;
+      window.scrollTo(0, scrollY);
+      requestAnimationFrame(() => {
+        html.style.scrollBehavior = prevHtmlScrollBehavior;
+      });
     };
   }, [mobileMenuOpen]);
 
@@ -546,10 +580,11 @@ export const FrameNestHeader: React.FC = () => {
                 }`}
               aria-hidden={!mobileMenuOpen}
             >
-              {/* Darkened Backdrop */}
+              {/* Darkened Backdrop (blocks touch scrolling on background) */}
               <div
                 onClick={() => setMobileMenuOpen(false)}
-                className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
+                onTouchMove={(e) => e.preventDefault()}
+                className="absolute inset-0 bg-black/50 backdrop-blur-[2px] touch-none"
               />
 
               {/* Full-Height Sidebar Drawer (60% width, slides from right) */}
@@ -580,7 +615,7 @@ export const FrameNestHeader: React.FC = () => {
                 </div>
 
                 {/* 2. Scrollable Middle: Search + Direct Navlinks */}
-                <div className="flex-1 overflow-y-auto px-3 py-3.5 space-y-3">
+                <div className="flex-1 overflow-y-auto overscroll-contain px-3 py-3.5 space-y-3">
                   {/* Search Input */}
                   <form onSubmit={handleSearch} className="relative">
                     <input
