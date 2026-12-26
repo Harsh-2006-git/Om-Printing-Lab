@@ -92,7 +92,7 @@ export const HeroSection: React.FC = () => {
             {slide.badge}
           </span>
 
-          <h1 className="font-heading text-[24px] sm:text-[30px] leading-[1.16] font-bold text-[#183B2B] tracking-tight mb-3 w-full">
+          <h1 className="font-heading text-[clamp(25px,7.2vw,32px)] sm:text-[32px] leading-[1.15] font-bold text-[#183B2B] tracking-tight mb-3 w-full">
             <span className="block whitespace-nowrap">{slide.mobileLines[0]}</span>
             <span className="block whitespace-nowrap">{slide.mobileLines[1]}</span>
           </h1>
