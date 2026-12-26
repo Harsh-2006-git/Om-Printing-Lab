@@ -55,6 +55,7 @@ import { AdminPaginationBar } from '@/components/admin/AdminPaginationBar';
 import { AdminOrderDetailModal } from '@/components/admin/AdminOrderDetailModal';
 import { AdminInvoiceModal } from '@/components/admin/AdminInvoiceModal';
 import { AdminAnalyticsView } from '@/components/admin/AdminAnalyticsView';
+import { AdminCustomizerManager } from '@/components/admin/AdminCustomizerManager';
 import { UserAvatar } from '@/components/UserAvatar';
 import {
   DashboardAnalytics,
@@ -118,6 +119,7 @@ const VALID_SECTIONS: AdminSectionId[] = [
   'orders',
   'products',
   'categories',
+  'customizer',
   'customers',
   'analytics',
   'marketing',
@@ -1370,6 +1372,11 @@ export default function AdminDashboardPage() {
                 ))}
               </div>
             </div>
+          )}
+
+          {/* ── SECTION: CUSTOMIZER OPTIONS ──────────────────────────── */}
+          {activeSection === 'customizer' && (
+            <AdminCustomizerManager onToast={showToast} />
           )}
 
           {/* ── SECTION: CUSTOMERS ───────────────────────────────────── */}

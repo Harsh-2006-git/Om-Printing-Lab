@@ -21,13 +21,21 @@ import {
 import {
   CUSTOM_FRAME_COLORS,
   CUSTOM_SIZES,
+  CustomSizeOption,
   FRAME_DESIGNS,
+  FrameColorOption,
+  FrameDesignOption,
   MAT_COLORS,
+  MatColorOption,
 } from '@/data/frameCustomizer';
 
 interface CustomizationPanelProps {
   activeStep: number;
   onStepChange: (step: number) => void;
+  designs?: FrameDesignOption[];
+  colors?: FrameColorOption[];
+  mats?: MatColorOption[];
+  sizes?: CustomSizeOption[];
   selectedDesignId: string;
   onSelectDesign: (id: string) => void;
   selectedColorId: string;
@@ -59,6 +67,10 @@ const STEPS = [
 export const CustomizationPanel: React.FC<CustomizationPanelProps> = ({
   activeStep,
   onStepChange,
+  designs = FRAME_DESIGNS,
+  colors = CUSTOM_FRAME_COLORS,
+  mats = MAT_COLORS,
+  sizes = CUSTOM_SIZES,
   selectedDesignId,
   onSelectDesign,
   selectedColorId,
@@ -102,17 +114,17 @@ export const CustomizationPanel: React.FC<CustomizationPanelProps> = ({
   return (
     <div
       id="customize-panel"
-      className="bg-[#EAF1DF] rounded-2xl border border-[#DCE6CB] p-4 sm:p-5 space-y-4"
+      className="bg-[#EAF1DF] rounded-2xl border border-[#DCE6CB] p-3.5 sm:p-5 space-y-3.5 sm:space-y-4"
     >
       {/* Title */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Palette className="w-5 h-5 text-[#183B2B]" />
-          <h3 className="font-heading text-base font-bold text-[#183B2B]">
+          <Palette className="w-4 h-4 sm:w-5 sm:h-5 text-[#183B2B]" />
+          <h3 className="font-heading text-sm sm:text-base font-bold text-[#183B2B]">
             Customize Your Frame
           </h3>
         </div>
-        <span className="text-[11px] font-semibold text-[#315B3C]">
+        <span className="text-[10.5px] sm:text-[11px] font-semibold text-[#315B3C] bg-white/70 px-2 py-0.5 rounded-full">
           Step {activeStep} of 5
         </span>
       </div>
@@ -120,7 +132,7 @@ export const CustomizationPanel: React.FC<CustomizationPanelProps> = ({
       {/* 5-Step Progress Indicator */}
       <div className="relative flex items-start justify-between">
         <div
-          className="absolute top-3 left-6 right-6 h-[1.5px] bg-[#C9D6B5]"
+          className="absolute top-3 left-5 right-5 h-[1.5px] bg-[#C9D6B5]"
           aria-hidden="true"
         />
         {STEPS.map((s) => {
@@ -131,7 +143,7 @@ export const CustomizationPanel: React.FC<CustomizationPanelProps> = ({
               key={s.num}
               type="button"
               onClick={() => onStepChange(s.num)}
-              className="relative z-10 flex flex-col items-center gap-1 group min-w-[48px]"
+              className="relative z-10 flex flex-col items-center gap-1 group min-w-[40px] sm:min-w-[48px]"
             >
               <span
                 className={`w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center transition-all ${
@@ -162,8 +174,8 @@ export const CustomizationPanel: React.FC<CustomizationPanelProps> = ({
         {activeStep === 1 && (
           <div>
             <p className="text-xs font-bold text-[#20231F] mb-2.5">Select Frame Design</p>
-            <div className="grid grid-cols-5 gap-2">
-              {FRAME_DESIGNS.map((design) => {
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+              {designs.map((design) => {
                 const isSelected = selectedDesignId === design.id;
                 const swatch =
                   design.style === 'classic'
@@ -183,20 +195,28 @@ export const CustomizationPanel: React.FC<CustomizationPanelProps> = ({
                     className="flex flex-col items-center gap-1.5 text-center group"
                   >
                     <div
-                      className={`w-full aspect-square rounded-lg p-1.5 bg-white flex items-center justify-center transition-all ${
+                      className={`w-full aspect-square rounded-lg p-1.5 bg-white flex items-center justify-center transition-all overflow-hidden ${
                         isSelected
                           ? 'border-2 border-[#183B2B] shadow-sm'
                           : 'border border-[#CFD9BF] hover:border-[#315B3C]'
                       }`}
                     >
-                      <div
-                        className="w-full h-full rounded-[2px] flex items-center justify-center"
-                        style={{
-                          border: `${design.style === 'classic' ? 5 : 4}px solid ${swatch}`,
-                          backgroundColor: '#F3F2EE',
-                          boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.12)',
-                        }}
-                      />
+                      {design.image ? (
+                        <img
+                          src={design.image}
+                          alt={design.name}
+                          className="w-full h-full object-contain rounded-[3px]"
+                        />
+                      ) : (
+                        <div
+                          className="w-full h-full rounded-[2px] flex items-center justify-center"
+                          style={{
+                            border: `${design.style === 'classic' ? 5 : 4}px solid ${swatch}`,
+                            backgroundColor: '#F3F2EE',
+                            boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.12)',
+                          }}
+                        />
+                      )}
                     </div>
                     <span
                       className={`text-[10.5px] leading-tight whitespace-pre-line ${
@@ -217,7 +237,7 @@ export const CustomizationPanel: React.FC<CustomizationPanelProps> = ({
           <div>
             <p className="text-xs font-bold text-[#20231F] mb-2.5">Select Frame Color</p>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
-              {CUSTOM_FRAME_COLORS.map((col) => {
+              {colors.map((col) => {
                 const isSelected = selectedColorId === col.id;
                 const isLight = col.id === 'white';
                 return (
@@ -262,7 +282,7 @@ export const CustomizationPanel: React.FC<CustomizationPanelProps> = ({
               Select Background / Mat Color
             </p>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-              {MAT_COLORS.map((mat) => {
+              {mats.map((mat) => {
                 const isSelected = selectedMatId === mat.id;
                 return (
                   <button
@@ -310,7 +330,7 @@ export const CustomizationPanel: React.FC<CustomizationPanelProps> = ({
           <div>
             <p className="text-xs font-bold text-[#20231F] mb-2.5">Select Frame Size</p>
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-              {CUSTOM_SIZES.map((sz) => {
+              {sizes.map((sz) => {
                 const isSelected = selectedSizeId === sz.id;
                 return (
                   <button

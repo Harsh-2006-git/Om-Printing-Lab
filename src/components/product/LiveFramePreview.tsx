@@ -80,7 +80,7 @@ export const LiveFramePreview: React.FC<LiveFramePreviewProps> = ({
   const padding = design.borderWidthPx;
 
   return (
-    <div className="relative w-full h-full min-h-[380px] sm:min-h-[450px] rounded-2xl overflow-hidden flex flex-col items-center justify-center bg-gradient-to-b from-[#F4EFE6] via-[#EFE8DC] to-[#E6DEC9] select-none p-5">
+    <div className="relative w-full h-full min-h-[310px] sm:min-h-[450px] rounded-2xl overflow-hidden flex flex-col items-center justify-center bg-gradient-to-b from-[#F4EFE6] via-[#EFE8DC] to-[#E6DEC9] select-none p-3 sm:p-5">
       {/* Subtle wall sunlight glow */}
       <div
         className="absolute inset-0 pointer-events-none"
@@ -114,9 +114,10 @@ export const LiveFramePreview: React.FC<LiveFramePreviewProps> = ({
         )}
       </div>
 
-      {/* LAYERED FRAME RENDER (Layer 3: Frame Moulding -> Layer 2: Mat Board -> Layer 1: Customer Photo) */}
+      {/* LAYERED FRAME RENDER (scaled neatly on narrow mobile so even large sizes fit comfortably) */}
+      <div className="relative z-10 scale-[0.78] sm:scale-100 origin-center transition-transform duration-300">
       <div
-        className="relative z-10 transition-all duration-300"
+        className="relative transition-all duration-300"
         style={{
           width: `${frameWidth}px`,
           height: `${frameHeight}px`,
@@ -173,6 +174,7 @@ export const LiveFramePreview: React.FC<LiveFramePreviewProps> = ({
             />
           </div>
         </div>
+      </div>
       </div>
 
       {/* Interactive Hint + Quick Toolbar */}

@@ -1,7 +1,23 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useEffect } from 'react';
-import { X, MapPin, Loader2, AlertCircle, Home, Briefcase, MapPinned } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import {
+  X,
+  MapPin,
+  Loader2,
+  AlertCircle,
+  Home,
+  Briefcase,
+  MapPinned,
+  User,
+  Phone,
+  Building2,
+  Navigation,
+  Star,
+  Check,
+  ShieldCheck,
+} from 'lucide-react';
 import { AddressLabel, UserAddress } from '@/types';
 import { INDIAN_STATES } from '@/lib/pricing';
 
@@ -22,6 +38,7 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
   defaultName = '',
   defaultPhone = '',
 }) => {
+  const [mounted, setMounted] = useState(false);
   const [label, setLabel] = useState<AddressLabel>('Home');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -34,6 +51,10 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
   const [isDefault, setIsDefault] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -61,7 +82,29 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
     setError(null);
   }, [isOpen, initialAddress, defaultName, defaultPhone]);
 
-  if (!isOpen) return null;
+  // Lock background page scroll cleanly while the popup is open
+  useEffect(() => {
+    if (!isOpen || typeof document === 'undefined') return;
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
+    html.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
+
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+
+    return () => {
+      html.style.overflow = prevHtmlOverflow;
+      body.style.overflow = prevBodyOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [isOpen, onClose]);
+
+  if (!isOpen || !mounted) return null;
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -110,54 +153,81 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
     onClose();
   };
 
-  return (
+  const modalContent = (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[160] flex items-end sm:items-center justify-center p-0 sm:p-5"
       role="dialog"
       aria-modal="true"
+      aria-labelledby="address-modal-title"
     >
-      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-lg bg-white rounded-3xl border border-[#E6E1D8] shadow-2xl overflow-hidden z-10 max-h-[92vh] overflow-y-auto">
-        <div className="p-5 sm:p-6 border-b border-gray-100 flex items-center justify-between bg-[#FAF7F2]">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#E8F0DB] text-[#183B2B] flex items-center justify-center">
+      {/* Backdrop */}
+      <div
+        className="fixed inset-0 bg-[#0F241A]/55 backdrop-blur-[2px] touch-none"
+        onClick={onClose}
+      />
+
+      {/* Fixed-Height Flex Dialog: Fixed Header + Scrollable Body + Fixed Footer */}
+      <div className="relative z-10 w-full max-w-lg max-h-[90dvh] sm:max-h-[86vh] bg-white rounded-t-3xl sm:rounded-3xl border border-[#E2DDD3] shadow-2xl flex flex-col overflow-hidden">
+        {/* Mobile grab indicator */}
+        <div className="sm:hidden flex justify-center pt-2.5 pb-1 bg-[#F7FAF5] shrink-0">
+          <span className="w-10 h-1 rounded-full bg-[#CBD6C5]" />
+        </div>
+
+        {/* ── FIXED HEADER ── */}
+        <header className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-[#E5ECE0] bg-gradient-to-r from-[#F4F8F2] via-[#FAFBF9] to-[#EDF3E8] flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-[#183B2B] text-white flex items-center justify-center shrink-0 shadow-sm">
               <MapPin className="w-4 h-4" />
             </div>
-            <div>
-              <h3 className="text-base font-bold text-[#20231F]">
+            <div className="min-w-0">
+              <h3
+                id="address-modal-title"
+                className="text-[15px] sm:text-base font-extrabold text-[#183B2B] leading-tight truncate"
+              >
                 {initialAddress ? 'Edit Saved Address' : 'Add New Delivery Address'}
               </h3>
-              <p className="text-[11px] text-gray-500">
-                Save your address for faster one-click checkout
+              <p className="text-[11px] text-[#5A5752] mt-0.5 truncate">
+                Save details for fast one-tap selection at checkout
               </p>
             </div>
           </div>
+
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-full hover:bg-gray-200 text-gray-500"
+            className="w-8 h-8 rounded-full bg-white hover:bg-[#EDF2E9] border border-[#DCE4D5] text-[#4F4C46] hover:text-[#183B2B] flex items-center justify-center transition-colors shrink-0 shadow-sm"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
           </button>
-        </div>
+        </header>
 
-        <form onSubmit={handleSave} className="p-5 sm:p-6 space-y-4">
+        {/* ── SCROLLABLE FORM BODY ── */}
+        <form
+          id="om-address-form"
+          onSubmit={handleSave}
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5 space-y-4 bg-white"
+        >
           {error && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium flex items-start gap-2">
+            <div
+              role="alert"
+              className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium flex items-start gap-2"
+            >
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
 
-          {/* Address Label Selector */}
+          {/* Save Address As Selector */}
           <div>
-            <span className="text-xs font-semibold text-gray-700 block mb-2">Address Type</span>
-            <div className="flex gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#6E6A63] block mb-2">
+              Save Address As
+            </span>
+            <div className="grid grid-cols-3 gap-2">
               {[
-                { id: 'Home' as const, icon: Home },
-                { id: 'Work' as const, icon: Briefcase },
-                { id: 'Other' as const, icon: MapPinned },
+                { id: 'Home' as const, icon: Home, sub: 'Personal' },
+                { id: 'Work' as const, icon: Briefcase, sub: 'Office' },
+                { id: 'Other' as const, icon: MapPinned, sub: 'Gift / Alt' },
               ].map((opt) => {
                 const Icon = opt.icon;
                 const active = label === opt.id;
@@ -166,162 +236,234 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
                     key={opt.id}
                     type="button"
                     onClick={() => setLabel(opt.id)}
-                    className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition-all ${
+                    className={`py-2.5 px-2.5 rounded-2xl border flex items-center justify-center gap-1.5 text-xs font-bold transition-all ${
                       active
-                        ? 'border-[#183B2B] bg-[#E8F0DB] text-[#183B2B]'
-                        : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                        ? 'border-[#183B2B] bg-[#183B2B] text-white shadow-sm'
+                        : 'border-[#E6E1D8] bg-[#FAF7F2] text-[#4F4C46] hover:border-[#C5D4BC] hover:bg-[#F3F8F0]'
                     }`}
                   >
-                    <Icon className="w-3.5 h-3.5" />
-                    {opt.id}
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
+                    <span>{opt.id}</span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className="text-xs font-semibold text-gray-700 block mb-1">
-                Recipient Full Name <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="e.g. Harsh Manmode"
-                className="w-full h-10 bg-[#FAF7F2] focus:bg-white border border-gray-200 focus:border-[#183B2B] rounded-xl px-3.5 text-xs outline-none"
-              />
-            </div>
+          {/* Section 1: Contact Details */}
+          <div className="rounded-2xl border border-[#EFEAE2] bg-[#FAF8F4]/70 p-3.5 sm:p-4 space-y-3">
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#315B3C] flex items-center gap-1.5">
+              <User className="w-3.5 h-3.5" />
+              <span>Recipient Details</span>
+            </p>
 
-            <div>
-              <label className="text-xs font-semibold text-gray-700 block mb-1">
-                Mobile Number <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="tel"
-                required
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="10-digit mobile number"
-                className="w-full h-10 bg-[#FAF7F2] focus:bg-white border border-gray-200 focus:border-[#183B2B] rounded-xl px-3.5 text-xs outline-none"
-              />
-            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-[11.5px] font-semibold text-[#343833] block mb-1">
+                  Full Name <span className="text-red-500">*</span>
+                </label>
+                <div className="relative">
+                  <User className="w-3.5 h-3.5 text-[#8E8A82] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="e.g. Harsh Manmode"
+                    className="w-full h-10 bg-white border border-[#E2DDD3] focus:border-[#183B2B] focus:ring-2 focus:ring-[#183B2B]/10 rounded-xl pl-9 pr-3 text-[13px] sm:text-xs text-[#20231F] outline-none transition-all"
+                  />
+                </div>
+              </div>
 
-            <div className="sm:col-span-2">
-              <label className="text-xs font-semibold text-gray-700 block mb-1">
-                Flat / House No., Building, Street <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                value={street}
-                onChange={(e) => setStreet(e.target.value)}
-                placeholder="Flat 402, Sunshine Heights, MG Road"
-                className="w-full h-10 bg-[#FAF7F2] focus:bg-white border border-gray-200 focus:border-[#183B2B] rounded-xl px-3.5 text-xs outline-none"
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="text-xs font-semibold text-gray-700 block mb-1">
-                Landmark (Optional)
-              </label>
-              <input
-                type="text"
-                value={landmark}
-                onChange={(e) => setLandmark(e.target.value)}
-                placeholder="Near Metro Station / Temple"
-                className="w-full h-10 bg-[#FAF7F2] focus:bg-white border border-gray-200 focus:border-[#183B2B] rounded-xl px-3.5 text-xs outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-semibold text-gray-700 block mb-1">
-                City <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                placeholder="Mumbai"
-                className="w-full h-10 bg-[#FAF7F2] focus:bg-white border border-gray-200 focus:border-[#183B2B] rounded-xl px-3.5 text-xs outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-semibold text-gray-700 block mb-1">
-                State <span className="text-red-500">*</span>
-              </label>
-              <select
-                value={state}
-                onChange={(e) => setState(e.target.value)}
-                className="w-full h-10 bg-[#FAF7F2] focus:bg-white border border-gray-200 focus:border-[#183B2B] rounded-xl px-3 text-xs outline-none"
-              >
-                {INDIAN_STATES.map((st) => (
-                  <option key={st} value={st}>
-                    {st}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="text-xs font-semibold text-gray-700 block mb-1">
-                PIN Code <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                maxLength={6}
-                value={postalCode}
-                onChange={(e) => setPostalCode(e.target.value.replace(/\D/g, ''))}
-                placeholder="400013"
-                className="w-full h-10 bg-[#FAF7F2] focus:bg-white border border-gray-200 focus:border-[#183B2B] rounded-xl px-3.5 text-xs outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-semibold text-gray-700 block mb-1">Country</label>
-              <input
-                type="text"
-                disabled
-                value={country}
-                className="w-full h-10 bg-gray-100 border border-gray-200 rounded-xl px-3.5 text-xs text-gray-500 cursor-not-allowed"
-              />
+              <div>
+                <label className="text-[11.5px] font-semibold text-[#343833] block mb-1">
+                  Mobile Number <span className="text-red-500">*</span>
+                </label>
+                <div className="relative">
+                  <Phone className="w-3.5 h-3.5 text-[#8E8A82] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="tel"
+                    required
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="10-digit mobile number"
+                    className="w-full h-10 bg-white border border-[#E2DDD3] focus:border-[#183B2B] focus:ring-2 focus:ring-[#183B2B]/10 rounded-xl pl-9 pr-3 text-[13px] sm:text-xs text-[#20231F] outline-none transition-all"
+                  />
+                </div>
+              </div>
             </div>
           </div>
 
-          <label className="flex items-center gap-2.5 text-xs text-gray-700 cursor-pointer pt-1">
-            <input
-              type="checkbox"
-              checked={isDefault}
-              onChange={(e) => setIsDefault(e.target.checked)}
-              className="w-4 h-4 rounded accent-[#183B2B]"
-            />
-            <span className="font-medium">Set as my default delivery address</span>
-          </label>
+          {/* Section 2: Delivery Location */}
+          <div className="rounded-2xl border border-[#EFEAE2] bg-[#FAF8F4]/70 p-3.5 sm:p-4 space-y-3">
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#315B3C] flex items-center gap-1.5">
+              <Navigation className="w-3.5 h-3.5" />
+              <span>Delivery Location</span>
+            </p>
 
-          <div className="flex justify-end gap-2.5 pt-3 border-t border-gray-100">
+            <div className="space-y-3">
+              <div>
+                <label className="text-[11.5px] font-semibold text-[#343833] block mb-1">
+                  Flat / House No., Building, Street <span className="text-red-500">*</span>
+                </label>
+                <div className="relative">
+                  <Building2 className="w-3.5 h-3.5 text-[#8E8A82] absolute left-3 top-3 pointer-events-none" />
+                  <textarea
+                    required
+                    rows={2}
+                    value={street}
+                    onChange={(e) => setStreet(e.target.value)}
+                    placeholder="House / Flat no., Society, Colony, Street"
+                    className="w-full bg-white border border-[#E2DDD3] focus:border-[#183B2B] focus:ring-2 focus:ring-[#183B2B]/10 rounded-xl pl-9 pr-3 py-2.5 text-[13px] sm:text-xs text-[#20231F] outline-none transition-all resize-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[11.5px] font-semibold text-[#343833] block mb-1">
+                  Landmark <span className="text-[#8E8A82] font-normal">(Optional)</span>
+                </label>
+                <input
+                  type="text"
+                  value={landmark}
+                  onChange={(e) => setLandmark(e.target.value)}
+                  placeholder="Near Metro Station, School, or Temple"
+                  className="w-full h-10 bg-white border border-[#E2DDD3] focus:border-[#183B2B] focus:ring-2 focus:ring-[#183B2B]/10 rounded-xl px-3.5 text-[13px] sm:text-xs text-[#20231F] outline-none transition-all"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11.5px] font-semibold text-[#343833] block mb-1">
+                    City <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder="e.g. Chhindwara"
+                    className="w-full h-10 bg-white border border-[#E2DDD3] focus:border-[#183B2B] focus:ring-2 focus:ring-[#183B2B]/10 rounded-xl px-3.5 text-[13px] sm:text-xs text-[#20231F] outline-none transition-all"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11.5px] font-semibold text-[#343833] block mb-1">
+                    PIN Code <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={postalCode}
+                    onChange={(e) => setPostalCode(e.target.value.replace(/\D/g, ''))}
+                    placeholder="6-digit PIN"
+                    className="w-full h-10 bg-white border border-[#E2DDD3] focus:border-[#183B2B] focus:ring-2 focus:ring-[#183B2B]/10 rounded-xl px-3.5 font-mono text-[13px] sm:text-xs text-[#20231F] outline-none transition-all"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11.5px] font-semibold text-[#343833] block mb-1">
+                    State <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={state}
+                    onChange={(e) => setState(e.target.value)}
+                    className="w-full h-10 bg-white border border-[#E2DDD3] focus:border-[#183B2B] focus:ring-2 focus:ring-[#183B2B]/10 rounded-xl px-3 text-[13px] sm:text-xs text-[#20231F] outline-none transition-all"
+                  >
+                    {INDIAN_STATES.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-[11.5px] font-semibold text-[#343833] block mb-1">
+                    Country
+                  </label>
+                  <input
+                    type="text"
+                    disabled
+                    value={country}
+                    className="w-full h-10 bg-[#EFEAE2]/70 border border-[#E2DDD3] rounded-xl px-3.5 text-[13px] sm:text-xs text-[#6E6A63] cursor-not-allowed"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Styled Default Address Toggle Card */}
+          <button
+            type="button"
+            onClick={() => setIsDefault((prev) => !prev)}
+            className={`w-full p-3.5 rounded-2xl border flex items-center justify-between gap-3 text-left transition-all ${
+              isDefault
+                ? 'bg-[#F3F8F0] border-[#183B2B]/45 ring-1 ring-[#183B2B]/10'
+                : 'bg-[#FAF8F4] border-[#E6E1D8] hover:border-[#C5D4BC]'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span
+                className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                  isDefault ? 'bg-[#183B2B] text-white' : 'bg-white border border-[#E2DDD3] text-[#8E8A82]'
+                }`}
+              >
+                <Star className={`w-4 h-4 ${isDefault ? 'fill-[#E9C46A] text-[#E9C46A]' : ''}`} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold text-[#183B2B] leading-tight">
+                  Set as default delivery address
+                </p>
+                <p className="text-[10.5px] text-[#6E6A63]">
+                  Auto-selected whenever you proceed to checkout
+                </p>
+              </div>
+            </div>
+
+            <span
+              className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                isDefault
+                  ? 'bg-[#183B2B] border-[#183B2B] text-white'
+                  : 'bg-white border-[#C8C2B7]'
+              }`}
+            >
+              {isDefault && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+            </span>
+          </button>
+
+          <p className="flex items-center justify-center gap-1.5 text-[10.5px] text-[#77736D] pb-1">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span>Your delivery details are stored securely for Om Frames orders only.</span>
+          </p>
+        </form>
+
+        {/* ── FIXED FOOTER ── */}
+        <footer className="px-4 py-3 sm:px-6 sm:py-3.5 border-t border-[#E6E1D8] bg-[#FAF8F4] shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100"
+              className="h-10 px-4 rounded-xl text-xs font-bold text-[#4F4C46] bg-white hover:bg-[#EFEAE2] border border-[#DDD7CB] transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
+              form="om-address-form"
               disabled={isSaving}
-              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#183B2B] hover:bg-[#122D21] text-white shadow-md shadow-[#183B2B]/15 flex items-center gap-2 disabled:opacity-60"
+              className="h-10 px-5 rounded-xl text-xs font-bold bg-[#183B2B] hover:bg-[#122D21] text-white shadow-md shadow-[#183B2B]/15 inline-flex items-center justify-center gap-2 disabled:opacity-60 transition-colors"
             >
               {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               <span>{initialAddress ? 'Update Address' : 'Save Address'}</span>
             </button>
           </div>
-        </form>
+        </footer>
       </div>
     </div>
   );
+
+  return createPortal(modalContent, document.body);
 };

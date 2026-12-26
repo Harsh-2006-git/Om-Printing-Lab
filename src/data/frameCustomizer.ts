@@ -9,6 +9,7 @@ export interface FrameDesignOption {
   style: 'classic' | 'modern' | 'black' | 'white' | 'gold';
   priceAddon: number;
   materialLabel: string;
+  image?: string;
 }
 
 export interface FrameColorOption {

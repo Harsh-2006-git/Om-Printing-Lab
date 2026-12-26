@@ -15,6 +15,7 @@ import {
   X,
   ArrowRight,
   FileSpreadsheet,
+  Palette,
 } from 'lucide-react';
 import { FrameNestLogo } from '@/components/framenest/FrameNestLogo';
 
@@ -23,6 +24,7 @@ export type AdminSectionId =
   | 'orders'
   | 'products'
   | 'categories'
+  | 'customizer'
   | 'customers'
   | 'analytics'
   | 'marketing'
@@ -43,6 +45,7 @@ const NAV_ITEMS: { id: AdminSectionId; label: string; icon: React.ComponentType<
   { id: 'orders', label: 'Orders', icon: ClipboardList },
   { id: 'products', label: 'Products', icon: Package },
   { id: 'categories', label: 'Categories', icon: FolderKanban },
+  { id: 'customizer', label: 'Customizer', icon: Palette },
   { id: 'customers', label: 'Customers', icon: Users },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'marketing', label: 'Marketing', icon: Megaphone },

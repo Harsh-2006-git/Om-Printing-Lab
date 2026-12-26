@@ -17,8 +17,12 @@ import {
 import {
   CUSTOM_FRAME_COLORS,
   CUSTOM_SIZES,
+  CustomSizeOption,
   FRAME_DESIGNS,
+  FrameColorOption,
+  FrameDesignOption,
   MAT_COLORS,
+  MatColorOption,
   getShowcaseProduct,
 } from '@/data/frameCustomizer';
 import { LiveFramePreview } from '@/components/product/LiveFramePreview';
@@ -34,6 +38,10 @@ function CustomFramesContent() {
   const { addItem } = useCart();
 
   const [activeStep, setActiveStep] = useState(1);
+  const [liveDesigns, setLiveDesigns] = useState<FrameDesignOption[]>(FRAME_DESIGNS);
+  const [liveColors, setLiveColors] = useState<FrameColorOption[]>(CUSTOM_FRAME_COLORS);
+  const [liveMats, setLiveMats] = useState<MatColorOption[]>(MAT_COLORS);
+  const [liveSizes, setLiveSizes] = useState<CustomSizeOption[]>(CUSTOM_SIZES);
   const [selectedDesignId, setSelectedDesignId] = useState(product.defaultDesignId);
   const [selectedColorId, setSelectedColorId] = useState(product.defaultColorId);
   const [selectedMatId, setSelectedMatId] = useState('white');
@@ -52,6 +60,23 @@ function CustomFramesContent() {
   const localBlobUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
+    let active = true;
+    fetch('/api/customizer-options', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        if (Array.isArray(data.designs) && data.designs.length > 0) setLiveDesigns(data.designs);
+        if (Array.isArray(data.colors) && data.colors.length > 0) setLiveColors(data.colors);
+        if (Array.isArray(data.mats) && data.mats.length > 0) setLiveMats(data.mats);
+        if (Array.isArray(data.sizes) && data.sizes.length > 0) setLiveSizes(data.sizes);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     return () => {
       if (localBlobUrlRef.current) {
         URL.revokeObjectURL(localBlobUrlRef.current);
@@ -60,11 +85,15 @@ function CustomFramesContent() {
   }, []);
 
   const selectedDesign =
-    FRAME_DESIGNS.find((d) => d.id === selectedDesignId) || FRAME_DESIGNS[0];
+    liveDesigns.find((d) => d.id === selectedDesignId) || liveDesigns[0] || FRAME_DESIGNS[0];
   const selectedColor =
-    CUSTOM_FRAME_COLORS.find((c) => c.id === selectedColorId) || CUSTOM_FRAME_COLORS[0];
-  const selectedMat = MAT_COLORS.find((m) => m.id === selectedMatId) || MAT_COLORS[0];
-  const selectedSize = CUSTOM_SIZES.find((s) => s.id === selectedSizeId) || CUSTOM_SIZES[3];
+    liveColors.find((c) => c.id === selectedColorId) || liveColors[0] || CUSTOM_FRAME_COLORS[0];
+  const selectedMat =
+    liveMats.find((m) => m.id === selectedMatId) || liveMats[0] || MAT_COLORS[0];
+  const selectedSize =
+    liveSizes.find((s) => s.id === selectedSizeId) ||
+    liveSizes[Math.min(3, liveSizes.length - 1)] ||
+    CUSTOM_SIZES[0];
 
   const unitPrice = selectedSize.price + selectedDesign.priceAddon + selectedMat.priceAddon;
   const unitOriginalPrice =
@@ -128,37 +157,37 @@ function CustomFramesContent() {
   };
 
   return (
-    <div className="bg-[#FAF7F2] min-h-screen pb-16 text-[#20231F]">
-      <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pt-5">
+    <div className="bg-[#FAF7F2] min-h-screen pb-24 lg:pb-16 text-[#20231F]">
+      <div className="max-w-[1380px] mx-auto px-3 sm:px-6 lg:px-8 pt-3.5 sm:pt-5">
         {/* Breadcrumb */}
-        <nav className="flex items-center gap-1.5 text-xs text-[#5A5752] mb-4">
+        <nav className="flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs text-[#5A5752] mb-3 sm:mb-4">
           <Link href="/" className="hover:text-[#183B2B] inline-flex items-center">
             <Home className="w-3.5 h-3.5" />
           </Link>
-          <ChevronRight className="w-3.5 h-3.5 text-[#A39E95]" />
+          <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#A39E95]" />
           <Link href="/collections" className="hover:text-[#183B2B]">
             Shop
           </Link>
-          <ChevronRight className="w-3.5 h-3.5 text-[#A39E95]" />
+          <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#A39E95]" />
           <span className="font-semibold text-[#20231F]">Customize Studio</span>
         </nav>
 
         {/* Title */}
-        <div className="mb-5">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EAF1DF] text-[#183B2B] text-[10.5px] font-bold uppercase tracking-wider mb-2">
-            <Sparkles className="w-3.5 h-3.5" />
+        <div className="mb-3.5 sm:mb-5">
+          <span className="inline-flex items-center gap-1.5 px-3 py-0.5 sm:py-1 rounded-full bg-[#EAF1DF] text-[#183B2B] text-[10px] sm:text-[10.5px] font-bold uppercase tracking-wider mb-1.5 sm:mb-2">
+            <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
             Interactive Frame Studio
           </span>
-          <h1 className="font-heading text-2xl sm:text-3xl font-bold text-[#183B2B]">
+          <h1 className="font-heading text-[22px] sm:text-3xl font-bold text-[#183B2B] leading-tight">
             Customize Your Own Frame
           </h1>
-          <p className="text-xs sm:text-sm text-[#5A5752] mt-1">
+          <p className="text-[11.5px] sm:text-sm text-[#5A5752] mt-0.5 sm:mt-1 leading-snug">
             Pick your frame moulding, color, mat board, size, and upload your photo with live preview.
           </p>
         </div>
 
         {/* Main 2-Column Studio Card */}
-        <div className="bg-white rounded-2xl border border-[#E6E1D8] shadow-soft p-4 sm:p-6 lg:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        <div className="bg-white rounded-2xl border border-[#E6E1D8] shadow-soft p-3 sm:p-6 lg:p-7 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-8 items-start">
           {/* LEFT: Live Interactive Preview */}
           <div className="lg:col-span-6">
             <LiveFramePreview
@@ -178,25 +207,25 @@ function CustomFramesContent() {
           </div>
 
           {/* RIGHT: 5-Step Customizer + Price & Purchase */}
-          <div className="lg:col-span-6 space-y-5">
-            <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div className="lg:col-span-6 space-y-4 sm:space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#315B3C]">
+                <p className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-[#315B3C]">
                   Live Total
                 </p>
-                <div className="flex items-baseline gap-2.5 mt-0.5">
-                  <span className="text-3xl font-extrabold text-[#183B2B]">
+                <div className="flex items-baseline gap-2 sm:gap-2.5 mt-0.5 flex-wrap">
+                  <span className="text-2xl sm:text-3xl font-extrabold text-[#183B2B]">
                     ₹{unitPrice.toLocaleString('en-IN')}
                   </span>
-                  <span className="text-sm text-[#8E8A82] line-through">
+                  <span className="text-xs sm:text-sm text-[#8E8A82] line-through">
                     ₹{unitOriginalPrice.toLocaleString('en-IN')}
                   </span>
-                  <span className="px-2 py-0.5 rounded-full bg-[#EAF1DF] text-[#183B2B] text-[11px] font-bold">
+                  <span className="px-2 py-0.5 rounded-full bg-[#EAF1DF] text-[#183B2B] text-[10.5px] sm:text-[11px] font-bold">
                     {discountPct}% OFF
                   </span>
                 </div>
               </div>
-              <span className="text-[11px] text-[#5A5752] bg-[#FAF7F2] border border-[#E6E1D8] px-3 py-1.5 rounded-full font-medium">
+              <span className="text-[10.5px] sm:text-[11px] text-[#5A5752] bg-[#FAF7F2] border border-[#E6E1D8] px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full font-medium w-fit">
                 {selectedSize.label} · {selectedDesign.name} · {selectedColor.name}
               </span>
             </div>
@@ -204,10 +233,14 @@ function CustomFramesContent() {
             <CustomizationPanel
               activeStep={activeStep}
               onStepChange={setActiveStep}
+              designs={liveDesigns}
+              colors={liveColors}
+              mats={liveMats}
+              sizes={liveSizes}
               selectedDesignId={selectedDesignId}
               onSelectDesign={(id) => {
                 setSelectedDesignId(id);
-                const d = FRAME_DESIGNS.find((x) => x.id === id);
+                const d = liveDesigns.find((x) => x.id === id);
                 if (d) setSelectedColorId(d.defaultColorId);
               }}
               selectedColorId={selectedColorId}
@@ -271,9 +304,9 @@ function CustomFramesContent() {
               </div>
             )}
 
-            {/* Quantity + Actions */}
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
-              <div className="flex items-center border border-[#D8D3C9] rounded-xl bg-white h-11 shrink-0">
+            {/* Quantity + Actions (clean 2-row grid on mobile, single row on sm+) */}
+            <div className="grid grid-cols-12 sm:flex sm:flex-nowrap items-center gap-2 sm:gap-2.5">
+              <div className="col-span-4 sm:col-span-auto flex items-center justify-between border border-[#D8D3C9] rounded-xl bg-white h-11 shrink-0">
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
@@ -297,21 +330,21 @@ function CustomFramesContent() {
                 type="button"
                 disabled={isSavingPhoto}
                 onClick={handleAddToCart}
-                className="flex-1 min-w-[140px] h-11 bg-[#183B2B] hover:bg-[#122D21] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold rounded-xl flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+                className="col-span-8 sm:flex-1 sm:min-w-[140px] h-11 bg-[#183B2B] hover:bg-[#122D21] disabled:opacity-60 text-white text-[12px] sm:text-sm font-semibold rounded-xl flex items-center justify-center gap-1.5 sm:gap-2 transition-all active:scale-[0.98] whitespace-nowrap"
               >
                 {isSavingPhoto ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                     <span>Saving photo...</span>
                   </>
                 ) : addedToast ? (
                   <>
-                    <Check className="w-4 h-4" />
+                    <Check className="w-4 h-4 shrink-0" />
                     <span>Added to Cart!</span>
                   </>
                 ) : (
                   <>
-                    <ShoppingCart className="w-4 h-4" />
+                    <ShoppingCart className="w-4 h-4 shrink-0" />
                     <span>Add Custom Frame</span>
                   </>
                 )}
@@ -321,13 +354,40 @@ function CustomFramesContent() {
                 type="button"
                 disabled={isSavingPhoto}
                 onClick={handleBuyNow}
-                className="flex-1 min-w-[110px] h-11 bg-white hover:bg-[#FAF7F2] disabled:opacity-60 border border-[#183B2B] text-[#183B2B] text-xs sm:text-sm font-semibold rounded-xl transition-all active:scale-[0.98]"
+                className="col-span-12 sm:flex-1 sm:min-w-[110px] h-11 bg-white hover:bg-[#FAF7F2] disabled:opacity-60 border border-[#183B2B] text-[#183B2B] text-[12.5px] sm:text-sm font-semibold rounded-xl transition-all active:scale-[0.98]"
               >
                 Buy Now
               </button>
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Mobile Sticky Purchase Bar */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-sm border-t border-[#E6E1D8] px-3.5 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] flex items-center justify-between gap-2.5 shadow-[0_-4px_18px_rgba(24,59,43,0.1)]">
+        <div className="min-w-0 shrink-0">
+          <span className="block text-[9.5px] text-[#77736D] font-medium truncate max-w-[115px]">
+            {selectedSize.label} · {selectedColor.name}
+          </span>
+          <span className="text-base font-extrabold text-[#183B2B] leading-tight">
+            ₹{(unitPrice * quantity).toLocaleString('en-IN')}
+          </span>
+        </div>
+        <button
+          type="button"
+          disabled={isSavingPhoto}
+          onClick={handleAddToCart}
+          className="h-10 px-4 bg-[#183B2B] disabled:opacity-60 text-white text-[11.5px] font-bold rounded-xl flex items-center justify-center gap-1.5 whitespace-nowrap"
+        >
+          {isSavingPhoto ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          ) : addedToast ? (
+            <Check className="w-3.5 h-3.5" />
+          ) : (
+            <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
+          )}
+          <span>{isSavingPhoto ? 'Saving...' : addedToast ? 'Added!' : 'Add to Cart'}</span>
+        </button>
       </div>
     </div>
   );
