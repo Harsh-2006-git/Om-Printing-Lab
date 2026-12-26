@@ -13,6 +13,7 @@ import {
   Tag,
   ShieldCheck,
   Truck,
+  ChevronDown,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { CouponInputBar } from '@/components/CouponInputBar';
@@ -43,6 +44,7 @@ export const CartDrawer: React.FC = () => {
   const [couponFeedback, setCouponFeedback] = useState<{ success: boolean; message: string } | null>(
     null
   );
+  const [showPriceDetails, setShowPriceDetails] = useState(false);
 
   if (!isOpen) return null;
 
@@ -275,42 +277,66 @@ export const CartDrawer: React.FC = () => {
               onRemove={removeCoupon}
             />
 
-            {/* Calculations */}
-            <div className="space-y-1.5 text-xs text-gray-600 border-t border-gray-200/80 pt-3">
-              <div className="flex justify-between">
-                <span>Subtotal ({totalItemsCount} items)</span>
-                <span className="font-semibold text-gray-800">
-                  ₹{subtotal.toLocaleString('en-IN')}
-                </span>
-              </div>
-              {handlingFee > 0 && (
-                <>
+            {/* Collapsible Price Summary */}
+            <div className="border-t border-gray-200/80 pt-3 space-y-2">
+              {showPriceDetails && (
+                <div className="space-y-1.5 text-xs text-gray-600 pb-2 border-b border-gray-200">
                   <div className="flex justify-between">
-                    <span>Packaging, Delivery &amp; Handling</span>
+                    <span>Subtotal ({totalItemsCount} items)</span>
                     <span className="font-semibold text-gray-800">
-                      ₹{handlingFee.toLocaleString('en-IN')}
+                      ₹{subtotal.toLocaleString('en-IN')}
                     </span>
                   </div>
-                  <div className="flex justify-between text-[11px] text-gray-500 pl-2">
-                    <span>All-India Express Delivery</span>
-                    <span className="text-emerald-600 font-semibold">Included</span>
-                  </div>
-                  <div className="flex justify-between text-[11px] text-gray-500 pl-2">
-                    <span>GST &amp; Handling</span>
-                    <span className="text-emerald-600 font-semibold">Included</span>
-                  </div>
-                </>
-              )}
-              {discountAmount > 0 && (
-                <div className="flex justify-between text-emerald-600 font-semibold">
-                  <span>Extra Discount ({couponCode})</span>
-                  <span>-₹{discountAmount.toLocaleString('en-IN')}</span>
+                  {handlingFee > 0 && (
+                    <>
+                      <div className="flex justify-between">
+                        <span>Packaging, Delivery &amp; Handling</span>
+                        <span className="font-semibold text-gray-800">
+                          ₹{handlingFee.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-[11px] text-gray-500 pl-2">
+                        <span>All-India Express Delivery</span>
+                        <span className="text-emerald-600 font-semibold">Included</span>
+                      </div>
+                      <div className="flex justify-between text-[11px] text-gray-500 pl-2">
+                        <span>GST &amp; Handling</span>
+                        <span className="text-emerald-600 font-semibold">Included</span>
+                      </div>
+                    </>
+                  )}
+                  {discountAmount > 0 && (
+                    <div className="flex justify-between text-emerald-600 font-semibold">
+                      <span>Extra Discount ({couponCode})</span>
+                      <span>-₹{discountAmount.toLocaleString('en-IN')}</span>
+                    </div>
+                  )}
                 </div>
               )}
-              <div className="flex justify-between text-base font-extrabold text-[#20231F] pt-2 border-t border-gray-200">
-                <span>Total Amount</span>
-                <span className="text-[#183B2B]">₹{total.toLocaleString('en-IN')}</span>
-              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowPriceDetails((prev) => !prev)}
+                aria-expanded={showPriceDetails}
+                className="w-full flex items-center justify-between gap-2 text-left group"
+              >
+                <div>
+                  <span className="text-base font-extrabold text-[#20231F] block leading-tight">
+                    Total Amount
+                  </span>
+                  <span className="text-[10.5px] font-semibold text-[#315B3C] inline-flex items-center gap-0.5 mt-0.5 group-hover:underline">
+                    <span>{showPriceDetails ? 'Hide price details' : 'View price details'}</span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                        showPriceDetails ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </span>
+                </div>
+                <span className="text-lg font-extrabold text-[#183B2B]">
+                  ₹{total.toLocaleString('en-IN')}
+                </span>
+              </button>
             </div>
 
             {/* Checkout Action */}
@@ -325,7 +351,7 @@ export const CartDrawer: React.FC = () => {
 
             <div className="flex items-center justify-center gap-1.5 text-[11px] text-gray-500">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-              <span>100% Safe Payments via UPI, Cards, NetBanking &amp; COD</span>
+              <span>100% Safe Payments via UPI, Cards, NetBanking &amp; Wallets</span>
             </div>
           </div>
         )}
