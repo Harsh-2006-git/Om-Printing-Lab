@@ -676,48 +676,52 @@ export default function AboutPage() {
       </section>
 
       {/* 5. INSIDE OUR IN-HOUSE PRINTING LAB */}
-      <section className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pb-10 sm:pb-14">
-        <div className="bg-gradient-to-br from-[#EDF2E5] via-[#EBF0E3] to-[#E3EAD8] rounded-3xl border border-[#D4DFC5] p-5 sm:p-9 lg:p-10">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6 sm:mb-7">
+      <section className="max-w-[1320px] mx-auto px-3.5 sm:px-6 lg:px-8 pb-8 sm:pb-14">
+        <div className="relative overflow-hidden bg-gradient-to-br from-[#EEF3E6] via-[#EBF0E2] to-[#E2EAD5] rounded-2xl sm:rounded-3xl border border-[#D3DEC3] p-4 sm:p-8 lg:p-10 shadow-sm">
+          <div className="hidden sm:block absolute -right-20 -top-20 w-64 h-64 rounded-full bg-white/40 blur-3xl pointer-events-none" />
+
+          <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-4 sm:mb-7">
             <div className="max-w-2xl">
-              <span className="inline-block text-[10.5px] font-bold uppercase tracking-[0.2em] text-[#315B3C] mb-1">
+              <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#315B3C] bg-white/90 border border-[#CFDCB9] px-3 py-1 rounded-full mb-2 shadow-sm">
+                <Printer className="w-3 h-3 text-[#183B2B]" />
                 In-House Technology
               </span>
-              <h2 className="font-heading text-2xl sm:text-3xl font-bold text-[#183B2B] tracking-tight">
-                Equipment Behind Every Print &amp; Album
+              <h2 className="font-heading text-[21px] sm:text-3xl font-bold text-[#183B2B] leading-tight tracking-tight">
+                Equipment Behind Every{' '}
+                <span className="text-[#315B3C]">Print &amp; Album</span>
               </h2>
-              <p className="text-xs sm:text-sm text-[#43503F] mt-1.5 leading-relaxed">
+              <p className="text-[11.5px] sm:text-sm text-[#43503F] mt-1.5 leading-relaxed">
                 We own and operate our complete printing, lamination, creasing, cutting, and binding
                 workflow — ensuring sharp color accuracy and consistent finishing.
               </p>
             </div>
-            <span className="inline-flex items-center gap-1.5 bg-white/85 border border-[#CBD8B8] text-[#183B2B] text-[11px] font-bold px-3.5 py-1.5 rounded-full w-fit shrink-0">
-              <Sparkles className="w-3.5 h-3.5 text-[#E9A52D]" />
+            <span className="inline-flex items-center gap-1.5 bg-white border border-[#C9D7B6] text-[#183B2B] text-[10.5px] sm:text-[11px] font-bold px-3 sm:px-3.5 py-1.5 rounded-full w-fit shrink-0 shadow-sm">
+              <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#E9A52D]" />
               6 Core Production Machines
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+          <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
             {LAB_EQUIPMENT.map((eq) => {
               const Icon = eq.icon;
               return (
                 <div
                   key={eq.name}
-                  className="bg-white rounded-2xl border border-[#D9E3CA] p-4 sm:p-5 shadow-sm hover:shadow-md transition-shadow flex items-start gap-3.5"
+                  className="group bg-white rounded-2xl border border-[#D8E2C8] hover:border-[#A8BF90] p-3.5 sm:p-5 shadow-sm hover:shadow-md transition-all flex items-start gap-3 sm:gap-3.5"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-[#EEF4E5] text-[#183B2B] flex items-center justify-center shrink-0">
-                    <Icon className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                  <div className="relative shrink-0">
+                    <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-[#EEF5E7] group-hover:bg-[#183B2B] text-[#183B2B] group-hover:text-white flex items-center justify-center transition-colors shadow-sm">
+                      <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
+                    </div>
+                    <span className="absolute -top-1.5 -right-1.5 px-1 h-4 min-w-[18px] rounded-full bg-[#183B2B] text-[#E9C46A] text-[8.5px] font-mono font-extrabold flex items-center justify-center ring-2 ring-white">
+                      {eq.num}
+                    </span>
                   </div>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-mono font-bold text-[#6A835C]">
-                        {eq.num}
-                      </span>
-                      <h3 className="text-[13px] sm:text-[13.5px] font-extrabold text-[#183B2B] leading-snug">
-                        {eq.name}
-                      </h3>
-                    </div>
-                    <p className="text-[11.5px] text-[#5A5752] leading-relaxed mt-1">
+                    <h3 className="text-[12.5px] sm:text-[13.5px] font-extrabold text-[#183B2B] leading-snug">
+                      {eq.name}
+                    </h3>
+                    <p className="text-[11px] sm:text-[11.5px] text-[#5A5752] leading-snug sm:leading-relaxed mt-1">
                       {eq.detail}
                     </p>
                   </div>
@@ -729,8 +733,8 @@ export default function AboutPage() {
       </section>
 
       {/* 6. OM PHOTOGRAPHY STUDIO & VISIT US CTA */}
-      <section className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="relative overflow-hidden bg-[#183B2B] rounded-3xl p-6 sm:p-10 text-white shadow-lg border border-[#244E3B]">
+      <section className="max-w-[1320px] mx-auto px-3.5 sm:px-6 lg:px-8">
+        <div className="relative overflow-hidden bg-[#183B2B] rounded-2xl sm:rounded-3xl p-5 sm:p-10 text-white shadow-lg border border-[#244E3B]">
           <div className="absolute -right-16 -top-20 w-72 h-72 rounded-full bg-[#E9A52D]/15 blur-3xl pointer-events-none" />
           <div className="absolute -left-20 -bottom-24 w-72 h-72 rounded-full bg-[#4A8B64]/20 blur-3xl pointer-events-none" />
 
