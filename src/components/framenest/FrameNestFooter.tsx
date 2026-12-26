@@ -50,27 +50,26 @@ export const FrameNestFooter: React.FC = () => {
       {/* Subtle Top Accent Line */}
       <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#E9A52D]/60 to-transparent" />
 
-      <div className="max-w-[1380px] mx-auto px-5 sm:px-8 lg:px-10 pt-8 pb-5">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-7 lg:gap-6">
+      <div className="max-w-[1380px] mx-auto px-4 sm:px-8 lg:px-10 pt-7 sm:pt-8 pb-6 sm:pb-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6 lg:gap-6">
           {/* Column 1: Brand + Socials */}
-          <div className="lg:col-span-3 space-y-3.5">
+          <div className="lg:col-span-3 space-y-3.5 flex flex-col items-center text-center md:items-start md:text-left">
             <Link href="/" className="inline-block">
               <FrameNestLogo variant="light" compact />
             </Link>
 
-            <div className="space-y-1.5">
-              <p className="text-xs text-[#DCE6DF] leading-relaxed max-w-[250px]">
-                Let&apos;s frame your dream moments.
+            <div className="space-y-1">
+              <p className="text-xs text-[#DCE6DF] leading-relaxed max-w-[260px]">
+                Let&apos;s frame your dream moments — handcrafted frames &amp; heirloom albums.
               </p>
-
             </div>
 
             {/* Social Logos with Platform Name Below */}
-            <div className="pt-0.5">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-[#9BB4A5] mb-2">
+            <div className="pt-0.5 w-full md:w-auto">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-[#9BB4A5] mb-2.5">
                 Connect Socially
               </p>
-              <div className="flex items-start gap-3.5">
+              <div className="flex items-start justify-center md:justify-start gap-3">
                 {[
                   { label: 'Instagram', href: INSTA_URL, Icon: InstagramLogo },
                   { label: 'Google', href: MAPS_URL, Icon: GoogleLogo },
@@ -85,7 +84,7 @@ export const FrameNestFooter: React.FC = () => {
                     aria-label={label}
                     className="group flex flex-col items-center gap-1"
                   >
-                    <span className="inline-flex items-center justify-center transition-transform duration-200 group-hover:scale-110 group-active:scale-95">
+                    <span className="w-9 h-9 md:w-auto md:h-auto rounded-xl md:rounded-none bg-[#1C4231] md:bg-transparent border border-[#2C5B45] md:border-0 inline-flex items-center justify-center transition-transform duration-200 group-hover:scale-110 group-active:scale-95">
                       <Icon className="w-5 h-5 drop-shadow-sm" />
                     </span>
                     <span className="text-[9.5px] font-medium text-[#C4D6CB] group-hover:text-white transition-colors">
@@ -151,62 +150,70 @@ export const FrameNestFooter: React.FC = () => {
           </div>
 
           {/* Column 4: Reach Our Studio (Compact Elevated Card Panel) */}
-          <div className="md:col-span-2 lg:col-span-5">
+          <div className="md:col-span-2 lg:col-span-5 text-center md:text-left">
             <h4 className="text-[11px] font-bold uppercase tracking-wider text-white mb-1.5">
               Reach Our Studio
             </h4>
-            <div className="w-6 h-[2px] bg-[#E9A52D] rounded-full mb-3.5" />
+            <div className="w-6 h-[2px] bg-[#E9A52D] rounded-full mb-3.5 mx-auto md:mx-0" />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2 text-left">
               {/* WhatsApp */}
               <a
                 href={WHATSAPP_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex items-center gap-3 p-2.5 rounded-xl bg-[#1C4231] hover:bg-[#23523D] border border-[#2C5B45] transition-all"
+                className="group flex items-center gap-2 sm:gap-3 p-2 sm:p-2.5 rounded-xl bg-[#1C4231] hover:bg-[#23523D] border border-[#2C5B45] transition-all"
               >
-                <div className="w-9 h-9 rounded-lg bg-white/95 flex items-center justify-center shrink-0 p-1.5 shadow-sm">
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-white/95 flex items-center justify-center shrink-0 p-1.5 shadow-sm">
                   <WhatsAppLogo className="w-full h-full" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-white leading-tight">WhatsApp Us</p>
-                  <p className="text-[10.5px] text-[#BDD0C5] mt-0.5">Instant chat reply</p>
+                  <p className="text-[11.5px] sm:text-xs font-bold text-white leading-tight truncate">
+                    WhatsApp Us
+                  </p>
+                  <p className="text-[9.5px] sm:text-[10.5px] text-[#BDD0C5] mt-0.5 truncate">
+                    Instant chat
+                  </p>
                 </div>
-                <ArrowUpRight className="w-3.5 h-3.5 text-[#89A596] group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
+                <ArrowUpRight className="hidden sm:block w-3.5 h-3.5 text-[#89A596] group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
               </a>
 
               {/* Call Direct */}
               <a
                 href="tel:+916265303386"
-                className="group flex items-center gap-3 p-2.5 rounded-xl bg-[#1C4231] hover:bg-[#23523D] border border-[#2C5B45] transition-all"
+                className="group flex items-center gap-2 sm:gap-3 p-2 sm:p-2.5 rounded-xl bg-[#1C4231] hover:bg-[#23523D] border border-[#2C5B45] transition-all"
               >
-                <div className="w-9 h-9 rounded-lg bg-white/95 flex items-center justify-center shrink-0 p-1.5 shadow-sm">
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-white/95 flex items-center justify-center shrink-0 p-1.5 shadow-sm">
                   <PhoneLogo className="w-full h-full" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-white leading-tight">Call Direct</p>
-                  <p className="text-[10.5px] text-[#BDD0C5] mt-0.5 font-medium">
+                  <p className="text-[11.5px] sm:text-xs font-bold text-white leading-tight truncate">
+                    Call Direct
+                  </p>
+                  <p className="text-[9.5px] sm:text-[10.5px] text-[#BDD0C5] mt-0.5 font-medium truncate">
                     +91 62653 03386
                   </p>
                 </div>
-                <ArrowUpRight className="w-3.5 h-3.5 text-[#89A596] group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
+                <ArrowUpRight className="hidden sm:block w-3.5 h-3.5 text-[#89A596] group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
               </a>
 
               {/* Email */}
               <a
                 href="mailto:om.photography.2003@gmail.com"
-                className="group flex items-center gap-3 p-2.5 rounded-xl bg-[#1C4231] hover:bg-[#23523D] border border-[#2C5B45] transition-all"
+                className="group flex items-center gap-2 sm:gap-3 p-2 sm:p-2.5 rounded-xl bg-[#1C4231] hover:bg-[#23523D] border border-[#2C5B45] transition-all"
               >
-                <div className="w-9 h-9 rounded-lg bg-white/95 flex items-center justify-center shrink-0 p-1.5 shadow-sm">
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-white/95 flex items-center justify-center shrink-0 p-1.5 shadow-sm">
                   <GmailLogo className="w-full h-full" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-white leading-tight">Email Address</p>
-                  <p className="text-[10.5px] text-[#BDD0C5] mt-0.5 truncate">
+                  <p className="text-[11.5px] sm:text-xs font-bold text-white leading-tight truncate">
+                    Email Us
+                  </p>
+                  <p className="text-[9.5px] sm:text-[10.5px] text-[#BDD0C5] mt-0.5 truncate">
                     om.photography.2003@gmail.com
                   </p>
                 </div>
-                <ArrowUpRight className="w-3.5 h-3.5 text-[#89A596] group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
+                <ArrowUpRight className="hidden sm:block w-3.5 h-3.5 text-[#89A596] group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
               </a>
 
               {/* Studio Location */}
@@ -214,38 +221,38 @@ export const FrameNestFooter: React.FC = () => {
                 href={MAPS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex items-center gap-3 p-2.5 rounded-xl bg-[#1C4231] hover:bg-[#23523D] border border-[#2C5B45] transition-all"
+                className="group flex items-center gap-2 sm:gap-3 p-2 sm:p-2.5 rounded-xl bg-[#1C4231] hover:bg-[#23523D] border border-[#2C5B45] transition-all"
               >
-                <div className="w-9 h-9 rounded-lg bg-white/95 flex items-center justify-center shrink-0 p-1.5 shadow-sm">
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-white/95 flex items-center justify-center shrink-0 p-1.5 shadow-sm">
                   <GoogleMapsLogo className="w-full h-full" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-white flex items-center gap-1.5 leading-tight">
-                    <span>Studio Location</span>
-                    <span className="text-[8.5px] font-extrabold bg-[#E9A52D] text-[#143325] px-1.5 py-[1px] rounded">
+                  <p className="text-[11.5px] sm:text-xs font-bold text-white flex items-center gap-1 leading-tight truncate">
+                    <span className="truncate">Location</span>
+                    <span className="hidden sm:inline text-[8.5px] font-extrabold bg-[#E9A52D] text-[#143325] px-1.5 py-[1px] rounded">
                       MAPS
                     </span>
                   </p>
-                  <p className="text-[10.5px] text-[#BDD0C5] mt-0.5 truncate">
-                    Purana Bus Stand, Station Rd, Umaria
+                  <p className="text-[9.5px] sm:text-[10.5px] text-[#BDD0C5] mt-0.5 truncate">
+                    Purana Bus Stand, Umaria
                   </p>
                 </div>
-                <ArrowUpRight className="w-3.5 h-3.5 text-[#89A596] group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
+                <ArrowUpRight className="hidden sm:block w-3.5 h-3.5 text-[#89A596] group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
               </a>
             </div>
 
             {/* Studio Hours & Response Time Pill Strip */}
-            <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[10.5px]">
+            <div className="mt-2.5 flex flex-wrap items-center justify-center md:justify-start gap-2 text-[10.5px]">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0F281C] border border-[#244E3B] text-[#C8D8CE]">
                 <Clock className="w-3 h-3 text-[#E9A52D]" />
                 <span>
-                  <strong className="text-white">Hours:</strong> 10:00 AM – 8:00 PM (IST)
+                  <strong className="text-white">Hours:</strong> 10:00 AM – 8:00 PM
                 </span>
               </div>
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0F281C] border border-[#244E3B] text-[#C8D8CE]">
                 <Zap className="w-3 h-3 text-[#4ADE80]" />
                 <span>
-                  <strong className="text-white">Response:</strong> Under 1 Hour
+                  <strong className="text-white">Reply:</strong> Under 1 Hour
                 </span>
               </div>
             </div>
@@ -253,12 +260,12 @@ export const FrameNestFooter: React.FC = () => {
         </div>
 
         {/* Bottom Copyright Bar */}
-        <div className="mt-7 pt-4 border-t border-[#244E3B] flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#9BB4A5]">
-          <p>
+        <div className="mt-6 pt-4 border-t border-[#244E3B] flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-[11px] text-[#9BB4A5]">
+          <p className="leading-relaxed">
             © 2026 <strong className="text-white font-semibold">Om Frames</strong> · OM PHOTOGRAPHY. All rights reserved.
           </p>
-          <p className="flex items-center gap-1.5 text-[11px]">
-            <MapPin className="w-3.5 h-3.5 text-[#E9A52D]" />
+          <p className="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[11px] text-[#BDD0C5]">
+            <MapPin className="w-3.5 h-3.5 text-[#E9A52D] shrink-0" />
             <span>Handcrafted in Umaria, Madhya Pradesh, India</span>
           </p>
         </div>
